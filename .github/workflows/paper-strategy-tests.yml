@@ -1,0 +1,45 @@
+name: Paper strategy integrity tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/run-strategy-engine.mjs'
+      - 'scripts/collect-market-context.mjs'
+      - 'scripts/run-strategy-loop.mjs'
+      - 'strategy-tracker.js'
+      - 'api/strategy-tracker.js'
+      - '.github/workflows/paper-strategy-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/run-strategy-engine.mjs'
+      - 'scripts/collect-market-context.mjs'
+      - 'scripts/run-strategy-loop.mjs'
+      - 'strategy-tracker.js'
+      - 'api/strategy-tracker.js'
+      - '.github/workflows/paper-strategy-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  paper-strategy-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check scripts/run-strategy-engine.mjs
+          node --check scripts/collect-market-context.mjs
+          node --check scripts/run-strategy-loop.mjs
+          node --check strategy-tracker.js
+          node --check api/strategy-tracker.js
+      - name: Test OKX market context array and object parsing
+        run: TIDE_MARKET_CONTEXT_TEST=1 node scripts/collect-market-context.mjs
+      - name: Test paper trade identity, reversal handling and context scoring
+        run: TIDE_STRATEGY_TEST=1 node scripts/run-strategy-engine.mjs

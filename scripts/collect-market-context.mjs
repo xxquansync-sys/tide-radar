@@ -53,13 +53,15 @@ function makeObservations(asset, spot, swap, oi, funding, ratio, spotFlow, swapF
   if (swapPx > 0) rows.push(observation(asset.asset, asset.swap, 'swap', 'last_price', swapPx, 'USDT', swapTs, 'observed', { bid: swap.bidPx, ask: swap.askPx }));
   if (Number.isFinite(oiUsd) && oiUsd >= 0) rows.push(observation(asset.asset, asset.swap, 'swap', 'open_interest_usd', oiUsd, 'USD', oiTs, 'observed', { oi_contracts: Number.isFinite(oiContracts) ? oiContracts : null, oi_coin: Number.isFinite(oiCoin) ? oiCoin : null }));
   if (Number.isFinite(fundingRate)) rows.push(observation(asset.asset, asset.swap, 'swap', 'funding_rate', fundingRate, 'rate', fundingTs, 'observed', { funding_time: funding.fundingTime || null, next_funding_time: funding.nextFundingTime || null, realized_rate: funding.realizedRate || null }));
-  if (ratio && Number.isFinite(Number(ratio.ratio))) rows.push(observation(asset.asset, asset.swap, 'swap', 'long_short_account_ratio', Number(ratio.ratio), 'ratio', Number(ratio.ts) || Date.now(), 'observed', { definition: 'net long account count / net short account count' }));
+  const ratioValue = Number(Array.isArray(ratio) ? ratio[1] : (ratio && (ratio.longShortRatio ?? ratio.ratio)));
+  const ratioTs = Number(Array.isArray(ratio) ? ratio[0] : (ratio && ratio.ts)) || Date.now();
+  if (Number.isFinite(ratioValue) && ratioValue > 0) rows.push(observation(asset.asset, asset.swap, 'swap', 'long_short_account_ratio', ratioValue, 'ratio', ratioTs, 'observed', { definition: 'net long account count / net short account count' }));
   if (spotFlow) {
-    const buy = Number(spotFlow.buyVol), sell = Number(spotFlow.sellVol), ts = Number(spotFlow.ts) || Date.now();
+    const buy = Number(Array.isArray(spotFlow) ? spotFlow[2] : spotFlow.buyVol), sell = Number(Array.isArray(spotFlow) ? spotFlow[1] : spotFlow.sellVol), ts = Number(Array.isArray(spotFlow) ? spotFlow[0] : spotFlow.ts) || Date.now();
     if (Number.isFinite(buy) && Number.isFinite(sell)) rows.push(observation(asset.asset, asset.spot, 'spot', 'spot_taker_net_volume', buy - sell, 'reported_volume', ts, 'observed', { buy_volume: buy, sell_volume: sell, price_usdt: spotPx }));
   }
   if (swapFlow) {
-    const buy = Number(swapFlow.buyVol), sell = Number(swapFlow.sellVol), ts = Number(swapFlow.ts) || Date.now();
+    const buy = Number(Array.isArray(swapFlow) ? swapFlow[2] : swapFlow.buyVol), sell = Number(Array.isArray(swapFlow) ? swapFlow[1] : swapFlow.sellVol), ts = Number(Array.isArray(swapFlow) ? swapFlow[0] : swapFlow.ts) || Date.now();
     if (Number.isFinite(buy) && Number.isFinite(sell)) rows.push(observation(asset.asset, asset.swap, 'swap', 'swap_taker_net_volume', buy - sell, 'reported_volume', ts, 'observed', { buy_volume: buy, sell_volume: sell, price_usdt: swapPx }));
   }
   if (spotPx > 0 && swapPx > 0) {
@@ -124,9 +126,9 @@ function test() {
     { last: '68068', bidPx: '68067', askPx: '68069', ts: '1760000001000' },
     { oiUsd: '123456789', oi: '1815', oiCcy: '1815', ts: '1760000002000' },
     { fundingRate: '0.0001', fundingTime: '1760000003000', ts: '1760000003000' },
-    { ratio: '1.23', ts: '1760000004000' },
-    { buyVol: '125', sellVol: '100', ts: '1760000005000' },
-    { buyVol: '140', sellVol: '110', ts: '1760000006000' });
+    ['1760000004000', '1.23'],
+    ['1760000005000', '100', '125'],
+    ['1760000006000', '110', '140']);
   const expected = ['last_price', 'last_price', 'open_interest_usd', 'funding_rate', 'spot_swap_basis_pct'];
   if (rows.length < 5 || expected.some(metric => !rows.some(row => row.metric === metric))) throw new Error('market context mapping test failed');
   const basis = rows.find(x => x.metric === 'spot_swap_basis_pct');
@@ -136,7 +138,9 @@ function test() {
   if (rows.find(x => x.metric === 'spot_taker_net_volume').metric_value !== 25) throw new Error('spot taker flow mapping test failed');
   if (rows.find(x => x.metric === 'swap_taker_net_volume').metric_value !== 30) throw new Error('swap taker flow mapping test failed');
 
-  console.log('Market context tests passed: spot/swap prices, OI, funding, basis, quality.');
+  const objectRows = makeObservations(asset,{last:'68000',ts:'1760000000000'},{last:'68068',ts:'1760000001000'},{oiUsd:'123456789',ts:'1760000002000'},{fundingRate:'0.0001',ts:'1760000003000'},{ratio:'1.23',ts:'1760000004000'},{buyVol:'125',sellVol:'100',ts:'1760000005000'},{buyVol:'140',sellVol:'110',ts:'1760000006000'});
+  if (!objectRows.some(row=>row.metric==='long_short_account_ratio') || !objectRows.some(row=>row.metric==='spot_taker_net_volume') || !objectRows.some(row=>row.metric==='swap_taker_net_volume')) throw new Error('object-format compatibility test failed');
+  console.log('Market context tests passed: array and object formats for ratio/taker flows, spot/swap prices, OI, funding and basis.');
 }
 
 async function main() {
