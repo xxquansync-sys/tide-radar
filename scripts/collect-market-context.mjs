@@ -115,7 +115,7 @@ async function collect(asset) {
   if (!complete) console.log(JSON.stringify({ asset: asset.asset, status: 'partial', errors }));
   const rows = complete ? makeObservations(asset, data.spot_ticker, data.swap_ticker, data.open_interest, data.funding_rate, data.long_short_ratio, data.spot_taker_flow, data.swap_taker_flow) : [];
   if (rows.length) await write(rows);
-  console.log(JSON.stringify({ asset: asset.asset, status: rows.length >= 5 ? 'complete' : rows.length ? 'partial' : 'unavailable', observations: rows.length, metrics: rows.map(x => x.metric), errors }));
+  console.log(JSON.stringify({ asset: asset.asset, status: rows.length === 8 ? 'complete' : rows.length ? 'partial' : 'unavailable', observations: rows.length, metrics: rows.map(x => x.metric), errors }));
   return rows.length;
 }
 
