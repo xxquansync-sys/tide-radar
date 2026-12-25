@@ -48,6 +48,7 @@ create table if not exists public.hscan_radar_wave_events (
   occurred_at timestamptz not null, price numeric(30,12) not null, heat_score numeric(8,3),
   details jsonb not null default '{}'::jsonb, created_at timestamptz not null default now()
 );
+create index if not exists hscan_radar_wave_events_wave_id_idx on public.hscan_radar_wave_events(wave_id);
 create index if not exists hscan_radar_wave_events_time_idx on public.hscan_radar_wave_events(occurred_at desc);
 create index if not exists hscan_radar_wave_events_asset_idx on public.hscan_radar_wave_events(asset,occurred_at desc);
 create table if not exists public.hscan_radar_scan_runs (
