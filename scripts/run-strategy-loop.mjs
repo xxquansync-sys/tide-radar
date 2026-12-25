@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 
 const INTERVAL_MS = 30_000;
-const WINDOW_MS = 270_000;
+const WINDOW_MS = 210_000;
 const started = Date.now();
 let failures = 0;
 let scans = 0;
