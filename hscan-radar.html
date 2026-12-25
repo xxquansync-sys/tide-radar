@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TIDELINE · HScan Radar Shadow</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f8;--panel:#fff;--line:#e5eaf0;--text:#172333;--muted:#718096;--green:#07866b;--red:#d14b62;--teal:#138f89}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+header{padding:18px 4vw;background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0}small,.muted{color:var(--muted)}main{max-width:1500px;margin:auto;padding:22px 4vw 60px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;min-width:0}.klabel{font-size:12px;color:var(--muted)}.kvalue{font-size:25px;font-weight:750;margin-top:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.head h2{font-size:15px;margin:0}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid #edf0f4;white-space:nowrap}th{color:var(--muted);font-weight:550}td b{font-weight:700}
+.scroll{overflow:auto}.tag{display:inline-block;border-radius:5px;padding:3px 7px;background:#edf5f4;color:#187a72;font-size:10px}.long{color:var(--green)}.short{color:var(--red)}.state{color:#586779}.right{display:flex;gap:8px;align-items:center}.btn{background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px 12px;cursor:pointer;color:#35465a}.note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:12px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}@media(max-width:480px){.kvalue{font-size:21px}main{padding:14px 3vw}.card{padding:11px}}
+</style></head><body>
+<header><div><h1>TIDELINE · HScan-style Radar</h1><small>全市场发现 · 资金确认 · W1—Wn 历史轮次（实验性重建）</small></div><div class="right"><span id="updated" class="muted">正在读取…</span><button class="btn" onclick="load()">刷新</button></div></header>
+<main>
+<section class="kpis">
+<div class="card"><div class="klabel">扫描合约Universe</div><div class="kvalue" id="universe">—</div></div>
+<div class="card"><div class="klabel">本轮分析标的</div><div class="kvalue" id="scanned">—</div></div>
+<div class="card"><div class="klabel">当前活跃轮次</div><div class="kvalue" id="waves">—</div></div>
+<div class="card"><div class="klabel">最新扫描时间</div><div class="kvalue" style="font-size:15px" id="scanAt">—</div></div>
+</section>
+<section class="grid">
+<div class="card"><div class="head"><h2>多头雷达候选</h2><span class="tag">Long</span></div><div class="scroll"><table><thead><tr><th>标的</th><th>轮次</th><th>状态</th><th>热度</th><th>1h</th><th>OI变化</th></tr></thead><tbody id="longRows"></tbody></table></div></div>
+<div class="card"><div class="head"><h2>空头雷达候选</h2><span class="tag">Short</span></div><div class="scroll"><table><thead><tr><th>标的</th><th>轮次</th><th>状态</th><th>热度</th><th>1h</th><th>OI变化</th></tr></thead><tbody id="shortRows"></tbody></table></div></div>
+</section>
+<section class="grid">
+<div class="card"><div class="head"><h2>雷达生命周期事件</h2><small>进入 / 升温 / 退潮 / 出榜 / 再启动</small></div><div class="scroll"><table><thead><tr><th>时间</th><th>标的</th><th>轮次</th><th>事件</th><th>状态</th><th>价格</th></tr></thead><tbody id="eventRows"></tbody></table></div></div>
+<div class="card"><div class="head"><h2>全市场流动性榜</h2><small>USDT 永续</small></div><div class="scroll"><table><thead><tr><th>标的</th><th>24h成交额*</th><th>24h涨跌</th><th>价格</th></tr></thead><tbody id="universeRows"></tbody></table></div></div>
+</section>
+<div class="card note">研究边界：这是基于 OKX 公开数据的 HScan 风格实验性重建，不是 HScan 内部算法复刻。全市场扫描使用所有在线 USDT 永续合约报价，再对成交额排名靠前的标的计算更深层指标；成交额为 OKX volCcy24h × 最新价的估算值。OI、Funding、主动成交流和多空比覆盖不齐时会明确保留数据质量标记。当前只记录雷达与轮次，不会自动开仓或提交真实订单。W1/W2 是本项目的实验性轮次定义：离开雷达后至少 4 小时再出现才递增轮次，短暂重现仍归入原轮次。<br>*24h 成交额为估算 USDT 等值。</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),fmt=(v,d=2)=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toFixed(d),time=v=>v?new Date(v).toLocaleString():'—',usd=v=>v==null?'—':'$'+(Number(v)>=1e9?(Number(v)/1e9).toFixed(2)+'B':Number(v)>=1e6?(Number(v)/1e6).toFixed(2)+'M':(Number(v)/1e3).toFixed(1)+'K');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rows(items,kind){return items.map(x=>'<tr><td><b>'+esc(x.asset)+'</b><small> '+esc(x.inst_id)+'</small></td><td>W'+esc(x.wave_no)+'</td><td class="state">'+esc(x.state)+'</td><td><b>'+fmt(x.current_heat,0)+'</b></td><td class="'+kind+'">'+fmt(x.metrics?.return_1h_pct)+'%</td><td>'+fmt(x.metrics?.oi_change_pct)+'%</td></tr>').join('')||'<tr><td colspan="6" class="muted">暂无候选</td></tr>'}
+async function load(){try{const r=await fetch('/api/hscan-radar',{cache:'no-store'}),j=await r.json();if(!r.ok||!j.enabled)throw new Error(j.error||'API unavailable');const run=j.runs?.[0]||{};$('universe').textContent=run.universe_count??'—';$('scanned').textContent=run.scanned_count??'—';$('waves').textContent=j.waves.length;$('scanAt').textContent=time(run.completed_at);$('updated').textContent='页面更新 '+new Date().toLocaleTimeString();const active=j.waves;$('longRows').innerHTML=rows(active.filter(x=>x.direction==='long').slice(0,40),'long');$('shortRows').innerHTML=rows(active.filter(x=>x.direction==='short').slice(0,40),'short');$('eventRows').innerHTML=j.events.map(x=>'<tr><td>'+time(x.occurred_at)+'</td><td><b>'+esc(x.asset)+'</b></td><td>W'+x.wave_no+'</td><td>'+esc(x.event_type)+'</td><td>'+esc(x.state)+'</td><td>'+fmt(x.price,6)+'</td></tr>').join('')||'<tr><td colspan="6">暂无事件</td></tr>';$('universeRows').innerHTML=j.universe.slice(0,50).map(x=>'<tr><td><b>'+esc(x.asset)+'</b></td><td>'+usd(x.quote_turnover_usd)+'</td><td class="'+(Number(x.change_24h_pct)>=0?'long':'short')+'">'+fmt(x.change_24h_pct)+'%</td><td>'+fmt(x.last_price,6)+'</td></tr>').join('')}catch(e){$('updated').textContent='读取失败：'+e.message}}
+load();setInterval(load,60000);
+</script></body></html>
