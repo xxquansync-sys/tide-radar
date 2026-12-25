@@ -1,5 +1,9 @@
 name: HScan full-market radar shadow
 on:
+  pull_request:
+    paths:
+      - 'scripts/run-hscan-radar-shadow.mjs'
+      - '.github/workflows/hscan-radar-shadow.yml'
   workflow_dispatch:
   schedule:
     - cron: '*/5 * * * *'
@@ -22,6 +26,7 @@ jobs:
       - name: Check radar syntax
         run: node --check scripts/run-hscan-radar-shadow.mjs
       - name: Scan full USDT perpetual universe and update shadow radar
+        if: github.event_name != 'pull_request'
         run: node scripts/run-hscan-radar-shadow.mjs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
