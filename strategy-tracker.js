@@ -52,7 +52,7 @@ async function fetchPrices(){
 }
 function notifyNew(alerts){
  if(!state.seen){alerts.forEach(function(a){state.knownAlerts.add(a.alert_key);});state.seen=true;return;}
- alerts.slice().reverse().forEach(function(a){if(state.knownAlerts.has(a.alert_key))return;state.knownAlerts.add(a.alert_key);if(a.alert_type==='open'&&'Notification'in window&&Notification.permission==='granted'){try{new Notification(a.title,{body:a.detail+' · '+a.symbol+' '+side(a.direction)+' · '+n(a.price,6),tag:a.alert_key});}catch(_){}}});
+ alerts.slice().reverse().forEach(function(a){if(state.knownAlerts.has(a.alert_key))return;state.knownAlerts.add(a.alert_key);if('Notification'in window&&Notification.permission==='granted'){try{new Notification('['+a.symbol+'] '+a.title,{body:a.detail+' · '+(a.direction?side(a.direction):'')+' · '+n(a.price,6),tag:a.alert_key});}catch(_){}}});
 }
 async function enableNotifications(){if(!('Notification'in window)){alert('当前浏览器不支持通知');return;}var p=await Notification.requestPermission();state.permission=p==='granted';alert(state.permission?'浏览器开仓提醒已开启':'浏览器通知未获授权');}
 async function load(){
