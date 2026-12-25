@@ -1,0 +1,26 @@
+name: Tide Radar paper strategy loop
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: tide-radar-paper-strategy-loop
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  strategy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test BTC ETH WLD paper strategy engine
+        run: TIDE_STRATEGY_TEST=1 node scripts/run-strategy-engine.mjs
+      - name: Run paper strategy checks every 30 seconds during this runner window
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: node scripts/run-strategy-loop.mjs
