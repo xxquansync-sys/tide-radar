@@ -176,6 +176,7 @@ async function run() {
 }
 function test(){
   const values=percentileRanks([1,2,3,4]); if(values[0]!==0||values[3]!==100) throw new Error('percentile ranks failed');
+  const flow=flowParts(['1760000000000','2','5']); if(flow.sell!==2||flow.buy!==5) throw new Error('taker flow parsing failed');
   const a=directionalScores({return1hPct:2,return4hPct:4,oiChangePct:1,perpFlowUsd:100,spotFlowUsd:100,fundingRate:0,longShortRatio:1});
   if(a.longScore<=a.shortScore) throw new Error('direction score failed');
   const b=directionalScores({return1hPct:-2,return4hPct:-4,oiChangePct:1,perpFlowUsd:-100,spotFlowUsd:-100,fundingRate:0,longShortRatio:1});
