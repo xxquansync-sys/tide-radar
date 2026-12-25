@@ -185,7 +185,7 @@ async function run() {
     if(currentPairs.has(pair)) continue;
     const misses=Number(prior.consecutive_misses||0)+1;
     const state=misses>=3?'out_of_radar':prior.state;
-    const patch={...prior,state,consecutive_misses:misses,out_of_radar_at:state==='out_of_radar'?(prior.out_of_radar_at||at):null,last_event_at:state!==prior.state?at:prior.last_event_at,updated_at:at};
+    const patch={...prior,state,consecutive_hits:0,consecutive_misses:misses,out_of_radar_at:state==='out_of_radar'?(prior.out_of_radar_at||at):null,last_event_at:state!==prior.state?at:prior.last_event_at,updated_at:at};
     waveWrites.push(patch);
     if(state!==prior.state) events.push(makeWaveEvent(prior,'wave_out_of_radar',state,Number(prior.current_price),Number(prior.current_heat),at,{misses}));
   }
@@ -202,7 +202,7 @@ async function run() {
   if(waveUpdates.length) await db('hscan_radar_waves','on_conflict=wave_key',{method:'POST',body:waveUpdates,prefer:'resolution=merge-duplicates,return=minimal'});
   if(waveInserts.length) await db('hscan_radar_waves','on_conflict=wave_key',{method:'POST',body:waveInserts,prefer:'resolution=merge-duplicates,return=minimal'});
   if(events.length){const persisted=await db('hscan_radar_waves','select=id,wave_key&order=updated_at.desc&limit=5000');const ids=new Map(persisted.map(w=>[w.wave_key,w.id]));const eventRows=events.map(e=>({...e,wave_id:e.wave_id||ids.get(e.inst_id+':'+e.direction+':W'+e.wave_no)})).filter(e=>e.wave_id);if(eventRows.length)await db('hscan_radar_wave_events','on_conflict=event_key',{method:'POST',body:eventRows,prefer:'resolution=ignore-duplicates,return=minimal'});}
-  const run={run_key:'hscan-radar:'+bucket,started_at:new Date(started).toISOString(),completed_at:nowIso(),universe_count:liveUniverse.length,liquid_count:eligible.length,scanned_count:valid.length,candidate_count:candidates.length,confirmed_count:candidates.filter(x=>x.heatScore>=65).length,errors:{failed_instruments:enriched.filter(x=>x.error).length},metadata:{version:VERSION,min_turnover_usd:MIN_TURNOVER_USD,max_scan:MAX_SCAN,enrich_limit:ENRICH_LIMIT,flow_enriched:flowMap.size,real_orders:false,discovery:'all live USDT perpetual tickers; ranked liquid subset analyzed'}};
+  const run={run_key:'hscan-radar:'+bucket,started_at:new Date(started).toISOString(),completed_at:nowIso(),universe_count:liveUniverse.length,liquid_count:eligible.length,scanned_count:valid.length,candidate_count:candidates.length,confirmed_count:waveWrites.filter(w=>currentPairs.has(w.inst_id+'|'+w.direction)&&Number(w.consecutive_hits)>=2).length,errors:{failed_instruments:enriched.filter(x=>x.error).length},metadata:{version:VERSION,min_turnover_usd:MIN_TURNOVER_USD,max_scan:MAX_SCAN,enrich_limit:ENRICH_LIMIT,flow_enriched:flowMap.size,real_orders:false,discovery:'all live USDT perpetual tickers; ranked liquid subset analyzed'}};
   await db('hscan_radar_scan_runs','on_conflict=run_key',{method:'POST',body:run,prefer:'resolution=merge-duplicates,return=minimal'});
   console.log(JSON.stringify({version:VERSION,universe:eligible.length,scanned:valid.length,candidates:candidates.length,flowEnriched:flowMap.size,wavesWritten:waveWrites.length,events:events.length,durationMs:Date.now()-started,errors:enriched.filter(x=>x.error).slice(0,10)}));
 }
