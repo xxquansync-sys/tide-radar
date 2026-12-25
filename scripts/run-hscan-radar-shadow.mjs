@@ -11,8 +11,9 @@ const CONCURRENCY = 5;
 const ACTIVE_STATES = ['candidate','confirmed','heating','mature','cooling','reactivated'];
 const nowIso = () => new Date().toISOString();
 
+function okxUrl(path) { return /^https?:\/\//i.test(path) ? path : OKX + path; }
 async function getJson(url) {
-  const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'TIDELINE-HScan-Radar/1.0' }, signal: AbortSignal.timeout(15000) });
+  const response = await fetch(okxUrl(url), { headers: { Accept: 'application/json', 'User-Agent': 'TIDELINE-HScan-Radar/1.0' }, signal: AbortSignal.timeout(15000) });
   const body = await response.json();
   if (!response.ok || body.code !== '0' || !Array.isArray(body.data)) throw new Error('OKX ' + response.status + ' ' + (body.msg || body.code || 'invalid response'));
   return body.data;
@@ -175,6 +176,7 @@ async function run() {
   console.log(JSON.stringify({version:VERSION,universe:eligible.length,scanned:valid.length,candidates:candidates.length,flowEnriched:flowMap.size,wavesWritten:waveWrites.length,events:events.length,durationMs:Date.now()-started,errors:enriched.filter(x=>x.error).slice(0,10)}));
 }
 function test(){
+  if(okxUrl('/api/v5/public/instruments?instType=SWAP')!==OKX+'/api/v5/public/instruments?instType=SWAP') throw new Error('OKX absolute URL construction failed');
   const values=percentileRanks([1,2,3,4]); if(values[0]!==0||values[3]!==100) throw new Error('percentile ranks failed');
   const flow=flowParts(['1760000000000','2','5']); if(flow.sell!==2||flow.buy!==5) throw new Error('taker flow parsing failed');
   const a=directionalScores({return1hPct:2,return4hPct:4,oiChangePct:1,perpFlowUsd:100,spotFlowUsd:100,fundingRate:0,longShortRatio:1});
