@@ -153,7 +153,7 @@ async function run() {
     const state=stale&&!newWave?'reactivated':transition(previous,x.heatScore,hits,at);
     const wave={wave_key:waveKey,inst_id:x.instId,asset:x.asset,direction:x.direction,wave_no:waveNo,state,first_seen_at:newWave?at:prior.first_seen_at,last_seen_at:at,out_of_radar_at:null,start_price:newWave?x.lastPrice:prior.start_price,current_price:x.lastPrice,peak_heat:Math.max(newWave?0:Number(prior?.peak_heat||0),x.heatScore),current_heat:x.heatScore,consecutive_hits:hits,consecutive_misses:0,last_event_at:at,metrics:{version:VERSION,activity_score:x.activityScore,direction_score:x.direction==='long'?x.longScore:x.shortScore,return_1h_pct:x.return1hPct,return_4h_pct:x.return4hPct,oi_change_pct:x.oiChangePct,funding_rate:x.fundingRate,long_short_ratio:x.longShortRatio,turnover_usd:x.quoteTurnoverUsd,data_quality:x.dataQuality}};
     waveWrites.push(wave);
-    if(newWave) events.push(makeWaveEvent({...wave,id:prior?.id},'wave_started',state,x.lastPrice,x.heatScore,at,{wave_no:waveNo}));
+    if(newWave) events.push(makeWaveEvent({...wave,id:newWave?null:prior?.id},'wave_started',state,x.lastPrice,x.heatScore,at,{wave_no:waveNo}));
     else if(state!==prior.state) events.push(makeWaveEvent({...wave,id:prior.id},state==='reactivated'?'wave_reactivated':'state_changed',state,x.lastPrice,x.heatScore,at,{from:prior.state,to:state}));
   }
   const waveByKey=new Map(priorWaves.map(w=>[w.wave_key,w]));
