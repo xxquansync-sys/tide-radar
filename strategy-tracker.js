@@ -40,7 +40,7 @@ function render(){
   else html+='<div class="st-alert-list">'+coinAlerts.slice(0,60).map(function(a){return '<div class="st-alert"><span class="st-alert-type '+esc(a.alert_type)+'">'+esc(({open:'开仓',take_profit:'止盈',stop_loss:'止损',close:'平仓',system:'系统'})[a.alert_type]||a.alert_type)+'</span><div><b>'+esc(a.title)+'</b><small>'+esc(a.detail)+'</small><small>'+date(a.occurred_at)+' · '+(a.direction?side(a.direction):'')+' · '+n(a.price,6)+'</small></div></div>';}).join('')+'</div>';
   html+='</div>';
  });
- html+='<div class="panel st-foot">'<b>模拟计算口径：</b>每笔默认虚拟保证金 100 USDT，100x 对应 10,000 USDT 名义仓位。标的价格涨跌幅、保证金收益率和 USDT 盈亏分开显示。手续费和资金费率未取得可靠数据时会明确标记估算，不冒充实际成交。</div>';
+ html+='<div class="panel st-foot"><b>模拟计算口径：</b>每笔默认虚拟保证金 100 USDT，100x 对应 10,000 USDT 名义仓位。标的价格涨跌幅、保证金收益率和 USDT 盈亏分开显示。手续费和资金费率未取得可靠数据时会明确标记估算，不冒充实际成交。</div>';
  if(state.error)html+='<div class="notice">'+esc(state.error)+'</div>';
  root.innerHTML=html;
  var refresh=el('st-refresh');if(refresh)refresh.onclick=load;
