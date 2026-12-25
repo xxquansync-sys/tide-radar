@@ -1,0 +1,38 @@
+name: Paper strategy live engine
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/run-strategy-engine.mjs'
+      - 'scripts/run-strategy-loop.mjs'
+      - '.github/workflows/paper-strategy-engine.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paper-strategy-live-engine
+  cancel-in-progress: false
+
+jobs:
+  strategy-loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check strategy engine syntax
+        run: |
+          node --check scripts/run-strategy-engine.mjs
+          node --check scripts/run-strategy-loop.mjs
+      - name: Run risk checks every 10 seconds and strategy scans every 30 seconds
+        run: node scripts/run-strategy-loop.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
