@@ -53,3 +53,11 @@ Default virtual margin is 100 USDT per position, configurable in the engine sett
 - Report per-symbol and per-direction precision/recall, timing error, TP milestone error, and PnL error.
 - Keep BTC/ETH validation separate from WLD extension. WLD must remain in shadow mode until its own historical replay is complete.
 - Do not claim "exact HScan replica" until an independent sample reproduces both entries and exits within declared tolerances.
+
+## Implemented experimental paper engine (v0.1)
+
+The current implementation is intentionally labeled experimental and is not the HScan production algorithm. It scans BTC, ETH and WLD perpetual swaps on a five-minute GitHub Actions schedule, using 15-minute OKX candles and contract taker-volume imbalance. Its candidate score uses EMA9/EMA21 alignment, close relative to EMA9, short-horizon momentum, relative volume and taker buy/sell imbalance. A score of at least 4/5 creates a paper entry when the engine is enabled.
+
+Paper positions use 100 USDT virtual margin and 100x leverage (10,000 USDT notional). The current protective stop is a 0.55% adverse underlying move, and the eight take-profit price-move milestones are 0.20%, 0.50%, 1%, 2%, 3%, 4%, 5% and 6%. TP reductions are staged against the original quantity; the event ledger stores each partial close against the originating trade. A confirmed opposite signal closes the remaining original position; it is not counted as a separate trade. A later entry in the opposite direction is a separate position.
+
+The fee model is a configurable estimate (currently 0.05% per fill), not an assertion of actual OKX fees. Funding is not yet accrued into paper PnL. The engine currently uses five-minute scheduled scans, not HScan's advertised five-second cadence. It is not a faithful replication, and its thresholds are hypotheses for forward paper testing only. WLD is included in the same provisional rules but requires separate calibration.
