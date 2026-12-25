@@ -50,3 +50,5 @@ jobs:
 
       - name: Test HScan radar scoring and wave lifecycle
         run: HSCAN_RADAR_TEST=1 node scripts/run-hscan-radar-shadow.mjs
+
+# HScan shadow radar logic is covered by the dedicated unit-test step above.
