@@ -50,6 +50,6 @@ async function enableNotifications(){if(!('Notification'in window)){alert('当�
 async function load(){
  if(state.loading)return;state.loading=true;try{var r=await fetch('/api/strategy-tracker',{cache:'no-store'});var j=await r.json();if(!r.ok||!j.enabled)throw new Error(j.error||'策略记录 API 尚未配置');state.data=j;state.error='';notifyNew(j.alerts||[]);await fetchPrices();}catch(e){state.error='数据连接状态：'+String(e.message||e);state.data=state.data||{open:[],closed:[],alerts:[],signals:[],engine:null};}finally{state.loading=false;render();}
 }
-function init(){if(!el('strategy-tracker-root'))return;load();if(state.timer)clearInterval(state.timer);state.timer=setInterval(load,15000);}
+function init(){if(!el('strategy-tracker-root'))return;load();if(state.timer)clearInterval(state.timer);state.timer=setInterval(load,5000);}
 window.initStrategyTracker=init;
 })();
