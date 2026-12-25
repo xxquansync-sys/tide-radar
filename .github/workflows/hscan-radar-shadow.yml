@@ -1,5 +1,6 @@
 name: HScan full-market radar shadow
 on:
+  push:
   pull_request:
     paths:
       - 'scripts/run-hscan-radar-shadow.mjs'
@@ -26,7 +27,7 @@ jobs:
       - name: Check radar syntax
         run: node --check scripts/run-hscan-radar-shadow.mjs
       - name: Scan full USDT perpetual universe and update shadow radar
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: node scripts/run-hscan-radar-shadow.mjs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
