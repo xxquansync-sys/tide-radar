@@ -10,7 +10,7 @@ function pct(v){var x=Number(v);return Number.isFinite(x)?(x>=0?'+':'')+x.toFixe
 function date(v){if(!v)return '—';var d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString();}
 function side(s){return s==='long'?'做多':'做空';}
 function rowPrice(t){return state.prices[t.symbol]||Number(t.mark_price)||Number(t.entry_price);}
-function livePnl(t){var p=rowPrice(t),entry=Number(t.entry_price),qty=Number(t.quantity),gross=(t.direction==='long'?p-entry:entry-p)*qty,fees=Number(t.fees_usd)||0,funding=Number(t.funding_usd)||0,net=gross-fees+funding,margin=Number(t.margin_usd)||100;return {price:p,pnl:net,roi:net/margin*100};}
+function livePnl(t){var p=rowPrice(t),entry=Number(t.entry_price),qty=Number(t.remaining_quantity==null?t.quantity:t.remaining_quantity),gross=(t.direction==='long'?p-entry:entry-p)*qty,realized=Number(t.realized_pnl_usd)||0,funding=Number(t.funding_usd)||0,net=gross+realized+funding,margin=Number(t.margin_usd)||100;return {price:p,pnl:net,roi:net/margin*100};}
 function card(label,value,sub){return '<div class="panel st-kpi"><div class="klabel">'+label+'</div><div class="kvalue">'+value+'</div><div class="muted">'+sub+'</div></div>';}
 function render(){
  var root=el('strategy-tracker-root');if(!root)return;
