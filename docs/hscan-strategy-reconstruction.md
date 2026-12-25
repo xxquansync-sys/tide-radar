@@ -22,6 +22,18 @@ The user's supplied archives are the calibration set:
 
 The 159 closed examples are outcome labels, not raw market feature snapshots. The 40 radar examples are a small, selected recent sample. Neither alone identifies the original scoring function. Avoid fitting only to the winning examples or using future prices to create entry features.
 
+## Empirical findings from the supplied archives
+
+A deterministic parse of the supplied 159-row closed-trade table and the 39 recent BTC/ETH alert records that expose a complete final outcome produced these observations:
+
+- The 159 closed trades use a 20x ROI label in the source table. Entry timestamps fall on 15-minute boundaries. Their take-profit exits have a median underlying price move of about +1.21%; stop-loss exits have a median adverse underlying move of about -1.26%. These are descriptive statistics for the historical 20x sample, not safe 100x stop distances.
+- The recent alert sample's staged TP milestones cluster around margin ROI thresholds of +20%, +50%, +100%, +200%, +300%, +400%, +500%, and +600% (and higher for extended runs). Observed median milestones were approximately +22.9%, +55.2%, +107.2%, +203.1%, +302.6%, +409.1%, +503.8%, and +607.0%.
+- Among 39 records with a parseable final result, all 33 Win labels had maximum ROI at or above +50.27%, while all 6 Lose labels had maximum ROI at or below +41.35%. This strongly suggests that reaching the second TP tier near +50% is a key Win/Lose classification threshold. It is an inference from a small, selected sample, not a published HScan rule.
+- The observed 100x ROI milestones translate approximately to underlying price moves of +0.20%, +0.50%, +1%, +2%, +3%, +4%, +5%, and +6%, direction-adjusted. Exact fills, fees and price precision explain some dispersion.
+- The 159 historical trades' realized ROI divided by underlying price movement has a median near 19.4, with a broad range. Therefore the source's "20x" label is approximate and should not be used as a hard-coded PnL conversion without modeling its margin/fee assumptions.
+
+For the 100x paper tracker, the staged target levels can be reconstructed with much higher confidence than the entry scoring or protective exit logic. Do not copy the 20x historical stop distances into a 100x model. The 100x stop/invalidation model must be separately validated against adverse excursion data and liquidation-distance constraints.
+
 ## Required signal engine stages
 1. Acquire timestamped market inputs for each symbol: OHLCV/turnover, price changes, OI level/change, funding, long/short ratio, spot taker flow, perp taker flow, and liquidity/spread quality.
 2. Normalize each feature by its own trailing distribution and asset-specific baseline. Absolute BTC thresholds must not be copied directly to WLD.
