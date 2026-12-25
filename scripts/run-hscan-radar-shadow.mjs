@@ -7,16 +7,36 @@ const VERSION = 'hscan-radar-shadow-v1.0';
 const MIN_TURNOVER_USD = Number(process.env.HSCAN_MIN_TURNOVER_USD || 5_000_000);
 const MAX_SCAN = Number(process.env.HSCAN_MAX_SCAN || 100);
 const ENRICH_LIMIT = Number(process.env.HSCAN_ENRICH_LIMIT || 35);
-const CONCURRENCY = 5;
+const CONCURRENCY = Math.max(1, Math.min(2, Number(process.env.HSCAN_CONCURRENCY || 1)));
 const ACTIVE_STATES = ['candidate','confirmed','heating','mature','cooling','reactivated'];
 const nowIso = () => new Date().toISOString();
 
 function okxUrl(path) { return /^https?:\/\//i.test(path) ? path : OKX + path; }
 async function getJson(url) {
-  const response = await fetch(okxUrl(url), { headers: { Accept: 'application/json', 'User-Agent': 'TIDELINE-HScan-Radar/1.0' }, signal: AbortSignal.timeout(15000) });
-  const body = await response.json();
-  if (!response.ok || body.code !== '0' || !Array.isArray(body.data)) throw new Error('OKX ' + response.status + ' ' + (body.msg || body.code || 'invalid response'));
-  return body.data;
+  let lastError;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let response;
+    try {
+      response = await fetch(okxUrl(url), { headers: { Accept: 'application/json', 'User-Agent': 'TIDELINE-HScan-Radar/1.0' }, signal: AbortSignal.timeout(15000) });
+    } catch (error) {
+      lastError = error;
+      if (attempt === 4) throw error;
+      await sleep(500 * (attempt + 1));
+      continue;
+    }
+    if (response.status === 429 || response.status >= 500) {
+      const retryAfter = Number(response.headers.get('retry-after')) * 1000;
+      const backoff = Math.max(Number.isFinite(retryAfter) ? retryAfter : 0, 700 * (2 ** attempt));
+      lastError = new Error('OKX ' + response.status + ' rate/server limit');
+      if (attempt === 4) throw lastError;
+      await sleep(backoff);
+      continue;
+    }
+    const body = await response.json();
+    if (!response.ok || body.code !== '0' || !Array.isArray(body.data)) throw new Error('OKX ' + response.status + ' ' + (body.msg || body.code || 'invalid response'));
+    return body.data;
+  }
+  throw lastError || new Error('OKX request failed');
 }
 async function db(table, query = '', options = {}) {
   const response = await fetch(SUPABASE + '/rest/v1/' + table + (query ? '?' + query : ''), {
@@ -32,7 +52,7 @@ async function db(table, query = '', options = {}) {
 async function mapLimit(items, limit, fn) {
   const out = new Array(items.length); let cursor = 0;
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (true) { const i = cursor++; if (i >= items.length) return; try { out[i] = await fn(items[i], i); } catch (error) { out[i] = { error: String(error.message || error) }; } }
+    while (true) { const i = cursor++; if (i >= items.length) return; try { out[i] = await fn(items[i], i); } catch (error) { out[i] = { error: String(error.message || error) }; } await sleep(150); }
   }));
   return out;
 }
