@@ -7,7 +7,7 @@ const VERSION = 'hscan-radar-shadow-v1.0';
 const MIN_TURNOVER_USD = Number(process.env.HSCAN_MIN_TURNOVER_USD || 5_000_000);
 const MAX_SCAN = Number(process.env.HSCAN_MAX_SCAN || 100);
 const ENRICH_LIMIT = Number(process.env.HSCAN_ENRICH_LIMIT || 35);
-const CONCURRENCY = Math.max(1, Math.min(4, Number(process.env.HSCAN_CONCURRENCY || 2)));
+const CONCURRENCY = Math.max(1, Math.min(2, Number(process.env.HSCAN_CONCURRENCY || 1)));
 const ACTIVE_STATES = ['candidate','confirmed','heating','mature','cooling','reactivated'];
 const nowIso = () => new Date().toISOString();
 
@@ -52,7 +52,7 @@ async function db(table, query = '', options = {}) {
 async function mapLimit(items, limit, fn) {
   const out = new Array(items.length); let cursor = 0;
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (true) { const i = cursor++; if (i >= items.length) return; try { out[i] = await fn(items[i], i); } catch (error) { out[i] = { error: String(error.message || error) }; } }
+    while (true) { const i = cursor++; if (i >= items.length) return; try { out[i] = await fn(items[i], i); } catch (error) { out[i] = { error: String(error.message || error) }; } await sleep(150); }
   }));
   return out;
 }
