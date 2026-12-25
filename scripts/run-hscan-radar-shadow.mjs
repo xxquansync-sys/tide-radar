@@ -108,6 +108,7 @@ function transition(previous, heat, hits, now) {
   if (heat < Number(previous.peak_heat||0)-12) return 'cooling';
   return 'confirmed';
 }
+function isConfirmedWave(wave) { return Number(wave?.consecutive_hits || 0) >= 2; }
 function makeWaveEvent(wave, type, state, price, heat, at, details={}) {
   return { event_key: wave.wave_key + ':' + type + ':' + Math.floor(Date.parse(at)/300000), wave_id:wave.id, inst_id:wave.inst_id, asset:wave.asset, direction:wave.direction, wave_no:wave.wave_no, event_type:type, state, occurred_at:at, price, heat_score:heat, details };
 }
@@ -202,7 +203,7 @@ async function run() {
   if(waveUpdates.length) await db('hscan_radar_waves','on_conflict=wave_key',{method:'POST',body:waveUpdates,prefer:'resolution=merge-duplicates,return=minimal'});
   if(waveInserts.length) await db('hscan_radar_waves','on_conflict=wave_key',{method:'POST',body:waveInserts,prefer:'resolution=merge-duplicates,return=minimal'});
   if(events.length){const persisted=await db('hscan_radar_waves','select=id,wave_key&order=updated_at.desc&limit=5000');const ids=new Map(persisted.map(w=>[w.wave_key,w.id]));const eventRows=events.map(e=>({...e,wave_id:e.wave_id||ids.get(e.inst_id+':'+e.direction+':W'+e.wave_no)})).filter(e=>e.wave_id);if(eventRows.length)await db('hscan_radar_wave_events','on_conflict=event_key',{method:'POST',body:eventRows,prefer:'resolution=ignore-duplicates,return=minimal'});}
-  const run={run_key:'hscan-radar:'+bucket,started_at:new Date(started).toISOString(),completed_at:nowIso(),universe_count:liveUniverse.length,liquid_count:eligible.length,scanned_count:valid.length,candidate_count:candidates.length,confirmed_count:waveWrites.filter(w=>currentPairs.has(w.inst_id+'|'+w.direction)&&Number(w.consecutive_hits)>=2).length,errors:{failed_instruments:enriched.filter(x=>x.error).length},metadata:{version:VERSION,min_turnover_usd:MIN_TURNOVER_USD,max_scan:MAX_SCAN,enrich_limit:ENRICH_LIMIT,flow_enriched:flowMap.size,real_orders:false,discovery:'all live USDT perpetual tickers; ranked liquid subset analyzed'}};
+  const run={run_key:'hscan-radar:'+bucket,started_at:new Date(started).toISOString(),completed_at:nowIso(),universe_count:liveUniverse.length,liquid_count:eligible.length,scanned_count:valid.length,candidate_count:candidates.length,confirmed_count:waveWrites.filter(w=>currentPairs.has(w.inst_id+'|'+w.direction)&&isConfirmedWave(w)).length,errors:{failed_instruments:enriched.filter(x=>x.error).length},metadata:{version:VERSION,min_turnover_usd:MIN_TURNOVER_USD,max_scan:MAX_SCAN,enrich_limit:ENRICH_LIMIT,flow_enriched:flowMap.size,real_orders:false,discovery:'all live USDT perpetual tickers; ranked liquid subset analyzed'}};
   await db('hscan_radar_scan_runs','on_conflict=run_key',{method:'POST',body:run,prefer:'resolution=merge-duplicates,return=minimal'});
   console.log(JSON.stringify({version:VERSION,universe:eligible.length,scanned:valid.length,candidates:candidates.length,flowEnriched:flowMap.size,wavesWritten:waveWrites.length,events:events.length,durationMs:Date.now()-started,errors:enriched.filter(x=>x.error).slice(0,10)}));
 }
@@ -210,6 +211,7 @@ function test(){
   if(okxUrl('/api/v5/public/instruments?instType=SWAP')!==OKX+'/api/v5/public/instruments?instType=SWAP') throw new Error('OKX absolute URL construction failed');
   const values=percentileRanks([1,2,3,4]); if(values[0]!==0||values[3]!==100) throw new Error('percentile ranks failed');
   const flow=flowParts(['1760000000000','2','5']); if(flow.sell!==2||flow.buy!==5) throw new Error('taker flow parsing failed');
+  if(isConfirmedWave({consecutive_hits:1})||!isConfirmedWave({consecutive_hits:2})) throw new Error('consecutive confirmation count failed');
   const a=directionalScores({return1hPct:2,return4hPct:4,oiChangePct:1,perpFlowUsd:100,spotFlowUsd:100,fundingRate:0,longShortRatio:1});
   if(a.longScore<=a.shortScore) throw new Error('direction score failed');
   const b=directionalScores({return1hPct:-2,return4hPct:-4,oiChangePct:1,perpFlowUsd:-100,spotFlowUsd:-100,fundingRate:0,longShortRatio:1});
