@@ -2,6 +2,7 @@ const OKX = 'https://www.okx.com';
 const SUPABASE = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const SYMBOLS = [
+  { symbol: 'BTC', instId: 'BTC-USDT-SWAP', base: 'BTC', quote: 'USDT' },
   { symbol: 'ETH', instId: 'ETH-USDT-SWAP', base: 'ETH', quote: 'USDT' },
   { symbol: 'WLD', instId: 'WLD-USDT-SWAP', base: 'WLD', quote: 'USDT' }
 ];

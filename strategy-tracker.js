@@ -1,0 +1,55 @@
+(function(){
+'use strict';
+var state={data:null,loading:false,error:'',seen:false,knownAlerts:new Set(),timer:null,prices:{},permission:false};
+var symbols=['BTC','ETH','WLD'];
+function el(id){return document.getElementById(id);}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function n(v,d){var x=Number(v);return Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d||0,maximumFractionDigits:d||2}):'—';}
+function money(v){var x=Number(v);return Number.isFinite(x)?(x>=0?'+':'')+x.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}):'—';}
+function pct(v){var x=Number(v);return Number.isFinite(x)?(x>=0?'+':'')+x.toFixed(2)+'%':'—';}
+function date(v){if(!v)return '—';var d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString();}
+function side(s){return s==='long'?'做多':'做空';}
+function rowPrice(t){return state.prices[t.symbol]||Number(t.mark_price)||Number(t.entry_price);}
+function livePnl(t){var p=rowPrice(t),entry=Number(t.entry_price),qty=Number(t.remaining_quantity==null?t.quantity:t.remaining_quantity),gross=(t.direction==='long'?p-entry:entry-p)*qty,realized=Number(t.realized_pnl_usd)||0,funding=Number(t.funding_usd)||0,net=gross+realized+funding,margin=Number(t.margin_usd)||100;return {price:p,pnl:net,roi:net/margin*100};}
+function card(label,value,sub){return '<div class="panel st-kpi"><div class="klabel">'+label+'</div><div class="kvalue">'+value+'</div><div class="muted">'+sub+'</div></div>';}
+function render(){
+ var root=el('strategy-tracker-root');if(!root)return;
+ var d=state.data||{},open=d.open||[],closed=d.closed||[],alerts=d.alerts||[],signals=d.signals||[],events=d.events||[],engine=d.engine||null;
+ var realized=closed.reduce(function(s,t){return s+(Number(t.net_pnl_usd)||0);},0),floating=open.reduce(function(s,t){return s+livePnl(t).pnl;},0),wins=closed.filter(function(t){return Number(t.net_pnl_usd)>0;}).length,winRate=closed.length?wins/closed.length*100:0;
+ var mode=engine&&engine.enabled?(engine.mode==='paper'?'实验性模拟策略运行中':'影子观察中'):'策略引擎尚未启动';
+ var last=engine&&engine.last_success_at?date(engine.last_success_at):'尚无扫描记录';
+ var html='<div class="st-status"><div><span class="st-dot"></span><b>'+esc(mode)+'</b><small>最后扫描：'+esc(last)+'</small></div><div class="st-actions"><span class="tag">100x 固定杠杆</span><button class="btn" id="st-notify">开启浏览器提醒</button><button class="btn primary" id="st-refresh">刷新记录 ↻</button></div></div>';
+ html+='<div class="grid kpis st-kpis">'+card('当前模拟持仓',String(open.length),'BTC · ETH · WLD')+card('浮动模拟盈亏','<span class="'+(floating>=0?'pos':'neg')+'">'+money(floating)+'</span>','按当前行情估算')+card('累计已实现盈亏','<span class="'+(realized>=0?'pos':'neg')+'">'+money(realized)+'</span>','已平仓记录')+card('历史平仓胜率',pct(winRate),closed.length+' 笔平仓')+card('信号记录',String(signals.length),'含候选及确认信号')+'</div>';
+ html+='<div class="panel"><div class="head"><h2>当前模拟持仓</h2><span class="tag">100x · 不会真实下单</span></div>';
+ if(!open.length)html+='<div class="st-empty">当前没有模拟持仓。满足策略确认条件后才会创建模拟仓位。</div>';
+ else html+='<div class="scroll"><table><thead><tr><th>合约</th><th>方向</th><th>开仓时间</th><th>开仓价</th><th>现价</th><th>保证金</th><th>模拟浮盈</th><th>保证金收益率</th></tr></thead><tbody>'+open.map(function(t){var p=livePnl(t);return '<tr><td><b>'+esc(t.contract)+'</b></td><td class="'+(t.direction==='long'?'pos':'neg')+'">'+side(t.direction)+'</td><td>'+date(t.opened_at)+'</td><td>'+n(t.entry_price,6)+'</td><td>'+n(p.price,6)+'</td><td>'+money(t.margin_usd)+'</td><td class="'+(p.pnl>=0?'pos':'neg')+'">'+money(p.pnl)+'</td><td class="'+(p.roi>=0?'pos':'neg')+'">'+pct(p.roi)+'</td></tr>';}).join('')+'</tbody></table></div>';
+ html+='</div><div class="panel st-event-panel"><div class="head"><h2>订单事件流水</h2><span class="tag">按原始仓位归属 · '+events.length+' 条</span></div>';
+ if(!events.length)html+='<div class="st-empty">暂无订单事件。部分止盈、减仓、完全平仓和反手开仓会分别记录，利润归属原始仓位。</div>';
+ else html+='<div class="scroll"><table><thead><tr><th>时间</th><th>币种</th><th>事件</th><th>方向</th><th>成交价</th><th>数量</th><th>本次净盈亏</th><th>剩余数量</th></tr></thead><tbody>'+events.slice(0,120).map(function(e){var label=({open:'开仓',add:'加仓',partial_close:'部分平仓',close:'完全平仓',reverse_open:'反手开仓',take_profit:'止盈减仓',stop_loss:'保护止损',time_exit:'时间退出'})[e.event_type]||e.event_type;return '<tr><td>'+date(e.occurred_at)+'</td><td><b>'+esc(e.symbol)+'</b></td><td>'+esc(label)+'</td><td>'+side(e.direction)+'</td><td>'+n(e.price,6)+'</td><td>'+n(e.quantity,8)+'</td><td class="'+(Number(e.net_pnl_usd)>=0?'pos':'neg')+'">'+money(e.net_pnl_usd)+'</td><td>'+n(e.remaining_quantity,8)+'</td></tr>';}).join('')+'</tbody></table></div>';
+ html+='</div><div class="grid layout st-lower"><div class="panel"><div class="head"><h2>历史平仓记录</h2><span class="tag">按平仓时间倒序</span></div>';
+ if(!closed.length)html+='<div class="st-empty">暂无平仓记录。不会填入虚构的历史交易。</div>';
+ else html+='<div class="scroll st-history"><table><thead><tr><th>合约</th><th>方向</th><th>开仓时间</th><th>平仓时间</th><th>开仓价</th><th>平仓价</th><th>净利润</th><th>100x保证金收益</th><th>平仓原因</th></tr></thead><tbody>'+closed.map(function(t){return '<tr><td><b>'+esc(t.contract)+'</b></td><td>'+side(t.direction)+'</td><td>'+date(t.opened_at)+'</td><td>'+date(t.closed_at)+'</td><td>'+n(t.entry_price,6)+'</td><td>'+n(t.exit_price,6)+'</td><td class="'+(Number(t.net_pnl_usd)>=0?'pos':'neg')+'">'+money(t.net_pnl_usd)+'</td><td class="'+(Number(t.roi_on_margin_pct)>=0?'pos':'neg')+'">'+pct(t.roi_on_margin_pct)+'</td><td>'+esc(t.exit_reason||'—')+'</td></tr>';}).join('')+'</tbody></table></div>';
+ html+='</div><div class="panel"><div class="head"><h2>开仓 / 止盈 / 平仓提醒</h2><span class="tag">'+alerts.length+' 条</span></div>';
+ if(!alerts.length)html+='<div class="st-empty">暂无提醒。新开仓信号会在这里保存并显示。</div>';
+ else html+='<div class="st-alert-list">'+alerts.slice(0,60).map(function(a){return '<div class="st-alert"><span class="st-alert-type '+esc(a.alert_type)+'">'+esc(({open:'开仓',take_profit:'止盈',stop_loss:'止损',close:'平仓',system:'系统'})[a.alert_type]||a.alert_type)+'</span><div><b>'+esc(a.title)+'</b><small>'+esc(a.detail)+'</small><small>'+date(a.occurred_at)+' · '+esc(a.symbol)+' '+(a.direction?side(a.direction):'')+' · '+n(a.price,6)+'</small></div></div>';}).join('')+'</div>';
+ html+='</div></div><div class="panel st-foot"><b>模拟计算口径：</b>每笔默认虚拟保证金 100 USDT，100x 对应 10,000 USDT 名义仓位。标的价格涨跌幅、保证金收益率和 USDT 盈亏分开显示。手续费和资金费率未取得可靠数据时会明确标记估算，不冒充实际成交。</div>';
+ if(state.error)html+='<div class="notice">'+esc(state.error)+'</div>';
+ root.innerHTML=html;
+ var refresh=el('st-refresh');if(refresh)refresh.onclick=load;
+ var notify=el('st-notify');if(notify)notify.onclick=enableNotifications;
+}
+async function fetchPrices(){
+ var api=window.API||'https://okx-proxy.xxquansync.workers.dev';
+ await Promise.all(symbols.map(async function(s){try{var r=await fetch(api+'/api/v5/market/ticker?instId='+s+'-USDT-SWAP',{cache:'no-store'});var j=await r.json();if(j.code==='0'&&j.data&&j.data[0])state.prices[s]=Number(j.data[0].last);}catch(_){}}));
+}
+function notifyNew(alerts){
+ if(!state.seen){alerts.forEach(function(a){state.knownAlerts.add(a.alert_key);});state.seen=true;return;}
+ alerts.slice().reverse().forEach(function(a){if(state.knownAlerts.has(a.alert_key))return;state.knownAlerts.add(a.alert_key);if(a.alert_type==='open'&&'Notification'in window&&Notification.permission==='granted'){try{new Notification(a.title,{body:a.detail+' · '+a.symbol+' '+side(a.direction)+' · '+n(a.price,6),tag:a.alert_key});}catch(_){}}});
+}
+async function enableNotifications(){if(!('Notification'in window)){alert('当前浏览器不支持通知');return;}var p=await Notification.requestPermission();state.permission=p==='granted';alert(state.permission?'浏览器开仓提醒已开启':'浏览器通知未获授权');}
+async function load(){
+ if(state.loading)return;state.loading=true;try{var r=await fetch('/api/strategy-tracker',{cache:'no-store'});var j=await r.json();if(!r.ok||!j.enabled)throw new Error(j.error||'策略记录 API 尚未配置');state.data=j;state.error='';notifyNew(j.alerts||[]);await fetchPrices();}catch(e){state.error='数据连接状态：'+String(e.message||e);state.data=state.data||{open:[],closed:[],alerts:[],signals:[],engine:null};}finally{state.loading=false;render();}
+}
+function init(){if(!el('strategy-tracker-root'))return;load();if(state.timer)clearInterval(state.timer);state.timer=setInterval(load,15000);}
+window.initStrategyTracker=init;
+})();

@@ -3,7 +3,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   if (req.method !== 'GET') { res.statusCode = 405; return res.end(JSON.stringify({ enabled: false, error: 'Method not allowed' })); }
   const symbol = String((req.query && req.query.symbol) || '').toUpperCase();
-  if (!['ETH','WLD'].includes(symbol)) { res.statusCode = 400; return res.end(JSON.stringify({ enabled: false, error: 'Unsupported symbol' })); }
+  if (!['BTC','ETH','WLD'].includes(symbol)) { res.statusCode = 400; return res.end(JSON.stringify({ enabled: false, error: 'Unsupported symbol' })); }
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) { res.statusCode = 503; return res.end(JSON.stringify({ enabled: false, error: 'Microstructure archive is not configured' })); }
