@@ -2,6 +2,7 @@ const OKX = 'https://www.okx.com';
 const SUPABASE = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const VENUE = 'OKX';
+const REQUEST_TIMEOUT_MS = 12_000;
 const ASSETS = [
   { asset: 'BTC', spot: 'BTC-USDT', swap: 'BTC-USDT-SWAP' },
   { asset: 'ETH', spot: 'ETH-USDT', swap: 'ETH-USDT-SWAP' },
@@ -10,7 +11,10 @@ const ASSETS = [
 const iso = (value) => new Date(value).toISOString();
 
 async function get(path) {
-  const response = await fetch(OKX + path, { headers: { Accept: 'application/json', 'User-Agent': 'TideRadar-Capital-Context/1.0' } });
+  const response = await fetch(OKX + path, {
+    headers: { Accept: 'application/json', 'User-Agent': 'TideRadar-Capital-Context/1.0' },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  });
   const body = await response.json();
   if (!response.ok || !body || body.code !== '0' || !Array.isArray(body.data)) {
     throw new Error('OKX ' + response.status + ': ' + ((body && (body.msg || body.code)) || 'invalid response'));
@@ -36,6 +40,13 @@ function observation(asset, instrument, marketType, metric, value, unit, timesta
   };
 }
 
+function flowParts(flow) {
+  const buy = Number(Array.isArray(flow) ? flow[2] : flow?.buyVol);
+  const sell = Number(Array.isArray(flow) ? flow[1] : flow?.sellVol);
+  const ts = Number(Array.isArray(flow) ? flow[0] : flow?.ts) || Date.now();
+  return { buy, sell, ts };
+}
+
 function makeObservations(asset, spot, swap, oi, funding, ratio, spotFlow, swapFlow) {
   const rows = [];
   const spotTs = Number(spot.ts) || Date.now();
@@ -57,12 +68,12 @@ function makeObservations(asset, spot, swap, oi, funding, ratio, spotFlow, swapF
   const ratioTs = Number(Array.isArray(ratio) ? ratio[0] : (ratio && ratio.ts)) || Date.now();
   if (Number.isFinite(ratioValue) && ratioValue > 0) rows.push(observation(asset.asset, asset.swap, 'swap', 'long_short_account_ratio', ratioValue, 'ratio', ratioTs, 'observed', { definition: 'net long account count / net short account count' }));
   if (spotFlow) {
-    const buy = Number(Array.isArray(spotFlow) ? spotFlow[2] : spotFlow.buyVol), sell = Number(Array.isArray(spotFlow) ? spotFlow[1] : spotFlow.sellVol), ts = Number(Array.isArray(spotFlow) ? spotFlow[0] : spotFlow.ts) || Date.now();
-    if (Number.isFinite(buy) && Number.isFinite(sell)) rows.push(observation(asset.asset, asset.spot, 'spot', 'spot_taker_net_volume', buy - sell, 'reported_volume', ts, 'observed', { buy_volume: buy, sell_volume: sell, price_usdt: spotPx }));
+    const { buy, sell, ts } = flowParts(spotFlow);
+    if (Number.isFinite(buy) && Number.isFinite(sell)) rows.push(observation(asset.asset, asset.spot, 'spot', 'spot_taker_net_volume', buy - sell, 'base_currency', ts, 'observed', { buy_volume: buy, sell_volume: sell, price_usdt: spotPx, volume_unit: 'base_currency' }));
   }
   if (swapFlow) {
-    const buy = Number(Array.isArray(swapFlow) ? swapFlow[2] : swapFlow.buyVol), sell = Number(Array.isArray(swapFlow) ? swapFlow[1] : swapFlow.sellVol), ts = Number(Array.isArray(swapFlow) ? swapFlow[0] : swapFlow.ts) || Date.now();
-    if (Number.isFinite(buy) && Number.isFinite(sell)) rows.push(observation(asset.asset, asset.swap, 'swap', 'swap_taker_net_volume', buy - sell, 'reported_volume', ts, 'observed', { buy_volume: buy, sell_volume: sell, price_usdt: swapPx }));
+    const { buy, sell, ts } = flowParts(swapFlow);
+    if (Number.isFinite(buy) && Number.isFinite(sell)) rows.push(observation(asset.asset, asset.swap, 'swap', 'swap_taker_net_volume', buy - sell, 'base_currency', ts, 'observed', { buy_volume: buy, sell_volume: sell, price_usdt: swapPx, volume_unit: 'base_currency', endpoint: 'taker-volume-contract', requested_unit: '0' }));
   }
   if (spotPx > 0 && swapPx > 0) {
     const ts = Math.max(spotTs, swapTs);
@@ -81,7 +92,8 @@ async function write(rows) {
       'Content-Type': 'application/json',
       Prefer: 'resolution=merge-duplicates,return=minimal'
     },
-    body: JSON.stringify(rows)
+    body: JSON.stringify(rows),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
   });
   if (!response.ok) throw new Error('Supabase capital_market_observations HTTP ' + response.status + ': ' + (await response.text()).slice(0, 400));
 }
@@ -103,7 +115,7 @@ async function collect(asset) {
   const optionalPaths = [
     '/api/v5/rubik/stat/contracts/long-short-account-ratio?ccy=' + encodeURIComponent(asset.asset) + '&period=5m',
     '/api/v5/rubik/stat/taker-volume?ccy=' + encodeURIComponent(asset.asset) + '&instType=SPOT&period=5m',
-    '/api/v5/rubik/stat/taker-volume?ccy=' + encodeURIComponent(asset.asset) + '&instType=CONTRACTS&period=5m'
+    '/api/v5/rubik/stat/taker-volume-contract?instId=' + encodeURIComponent(asset.swap) + '&unit=0&period=5m'
   ];
   const optional = await Promise.allSettled(optionalPaths.map(path => get(path)));
   ['long_short_ratio', 'spot_taker_flow', 'swap_taker_flow'].forEach((name, index) => {
@@ -135,12 +147,12 @@ function test() {
   if (Math.abs(basis.metric_value - 0.1) > 1e-9 || basis.data_quality !== 'estimated') throw new Error('basis calculation test failed');
   if (rows.find(x => x.metric === 'open_interest_usd').metric_value !== 123456789) throw new Error('OI mapping test failed');
   if (rows.find(x => x.metric === 'long_short_account_ratio').metric_value !== 1.23) throw new Error('long/short ratio mapping test failed');
-  if (rows.find(x => x.metric === 'spot_taker_net_volume').metric_value !== 25) throw new Error('spot taker flow mapping test failed');
-  if (rows.find(x => x.metric === 'swap_taker_net_volume').metric_value !== 30) throw new Error('swap taker flow mapping test failed');
+  if (rows.find(x => x.metric === 'spot_taker_net_volume').metric_value !== 25 || rows.find(x => x.metric === 'spot_taker_net_volume').unit !== 'base_currency') throw new Error('spot taker flow mapping/unit test failed');
+  if (rows.find(x => x.metric === 'swap_taker_net_volume').metric_value !== 30 || rows.find(x => x.metric === 'swap_taker_net_volume').unit !== 'base_currency') throw new Error('swap taker flow mapping/unit test failed');
 
   const objectRows = makeObservations(asset,{last:'68000',ts:'1760000000000'},{last:'68068',ts:'1760000001000'},{oiUsd:'123456789',ts:'1760000002000'},{fundingRate:'0.0001',ts:'1760000003000'},{ratio:'1.23',ts:'1760000004000'},{buyVol:'125',sellVol:'100',ts:'1760000005000'},{buyVol:'140',sellVol:'110',ts:'1760000006000'});
   if (!objectRows.some(row=>row.metric==='long_short_account_ratio') || !objectRows.some(row=>row.metric==='spot_taker_net_volume') || !objectRows.some(row=>row.metric==='swap_taker_net_volume')) throw new Error('object-format compatibility test failed');
-  console.log('Market context tests passed: array and object formats for ratio/taker flows, spot/swap prices, OI, funding and basis.');
+  console.log('Market context tests passed: array/object mapping, base-currency flow units, prices, OI, funding and basis.');
 }
 
 async function main() {
