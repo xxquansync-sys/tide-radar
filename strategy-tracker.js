@@ -16,7 +16,7 @@ function render(){
  var root=el('strategy-tracker-root');if(!root)return;
  var d=state.data||{},open=d.open||[],closed=d.closed||[],alerts=d.alerts||[],signals=d.signals||[],events=d.events||[],engine=d.engine||null;
  var realized=closed.reduce(function(s,t){return s+(Number(t.net_pnl_usd)||0);},0),floating=open.reduce(function(s,t){return s+livePnl(t).pnl;},0),wins=closed.filter(function(t){return Number(t.net_pnl_usd)>0;}).length,winRate=closed.length?wins/closed.length*100:0;
- var mode=engine&&engine.enabled?(engine.mode==='paper'?'实验性模拟策略运行中':'影子观察中'):'策略引擎尚未启动';
+ var mode=engine&&engine.enabled?(engine.mode==='paper'?(engine.last_success_at?'实验性模拟策略运行中':'引擎已启用 · 等待首次扫描'):'影子观察中'):'策略引擎尚未启动';
  var last=engine&&engine.last_success_at?date(engine.last_success_at):'尚无扫描记录';
  var html='<div class="st-status"><div><span class="st-dot"></span><b>'+esc(mode)+'</b><small>最后扫描：'+esc(last)+'</small></div><div class="st-actions"><span class="tag">100x 固定杠杆</span><button class="btn" id="st-notify">开启浏览器提醒</button><button class="btn primary" id="st-refresh">刷新记录 ↻</button></div></div>';
  html+='<div class="grid kpis st-kpis">'+card('当前模拟持仓',String(open.length),'BTC · ETH · WLD')+card('浮动模拟盈亏','<span class="'+(floating>=0?'pos':'neg')+'">'+money(floating)+'</span>','按当前行情估算')+card('累计已实现盈亏','<span class="'+(realized>=0?'pos':'neg')+'">'+money(realized)+'</span>','已平仓记录')+card('历史平仓胜率',pct(winRate),closed.length+' 笔平仓')+card('信号记录',String(signals.length),'含候选及确认信号')+'</div>';
