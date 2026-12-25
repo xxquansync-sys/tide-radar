@@ -1,0 +1,31 @@
+name: HScan full-market radar shadow
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: hscan-full-market-radar-shadow
+  cancel-in-progress: true
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test radar scoring and lifecycle
+        run: HSCAN_RADAR_TEST=1 node scripts/run-hscan-radar-shadow.mjs
+      - name: Check radar syntax
+        run: node --check scripts/run-hscan-radar-shadow.mjs
+      - name: Scan full USDT perpetual universe and update shadow radar
+        run: node scripts/run-hscan-radar-shadow.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          HSCAN_MIN_TURNOVER_USD: '5000000'
+          HSCAN_MAX_SCAN: '100'
+          HSCAN_ENRICH_LIMIT: '35'
