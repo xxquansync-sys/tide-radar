@@ -11,6 +11,7 @@ on:
       - 'api/strategy-tracker.js'
       - 'scripts/run-hscan-radar-shadow.mjs'
       - 'api/hscan-radar.js'
+      - 'supabase/hscan_radar_shadow.sql'
       - '.github/workflows/paper-strategy-tests.yml'
   push:
     branches: [main]
