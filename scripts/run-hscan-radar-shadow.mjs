@@ -100,7 +100,8 @@ async function run() {
     db('hscan_radar_waves','select=*&order=wave_no.desc&limit=5000')
   ]);
   const tickerMap = new Map(tickers.map(t=>[t.instId,t]));
-  const eligible = instruments.filter(i=>i.state==='live' && i.settleCcy==='USDT' && i.instId.endsWith('-USDT-SWAP')).map(i=>{
+  const liveUniverse = instruments.filter(i=>i.state==='live' && i.settleCcy==='USDT' && i.instId.endsWith('-USDT-SWAP'));
+  const eligible = liveUniverse.map(i=>{
     const t=tickerMap.get(i.instId); if(!t) return null;
     const last=num(t.last), baseVol=num(t.volCcy24h), quoteTurnover=last&&baseVol?last*baseVol:0;
     return { instId:i.instId, asset:i.ctValCcy||i.baseCcy||i.instId.split('-')[0], state:i.state, lastPrice:last, change24hPct:pct(last,num(t.open24h)), quoteTurnoverUsd:quoteTurnover, high24h:num(t.high24h), low24h:num(t.low24h), ctVal:num(i.ctVal), ctValCcy:i.ctValCcy, ctMult:num(i.ctMult)||1 };
@@ -151,7 +152,7 @@ async function run() {
     const hits=newWave?1:(stale?Number(prior.consecutive_hits||0)+1:Number(prior.consecutive_hits||0)+1);
     const previous=newWave?null:prior;
     const state=stale&&!newWave?'reactivated':transition(previous,x.heatScore,hits,at);
-    const wave={wave_key:waveKey,inst_id:x.instId,asset:x.asset,direction:x.direction,wave_no:waveNo,state,first_seen_at:newWave?at:prior.first_seen_at,last_seen_at:at,out_of_radar_at:null,start_price:newWave?x.lastPrice:prior.start_price,current_price:x.lastPrice,peak_heat:Math.max(newWave?0:Number(prior?.peak_heat||0),x.heatScore),current_heat:x.heatScore,consecutive_hits:hits,consecutive_misses:0,last_event_at:at,metrics:{version:VERSION,activity_score:x.activityScore,direction_score:x.direction==='long'?x.longScore:x.shortScore,return_1h_pct:x.return1hPct,return_4h_pct:x.return4hPct,oi_change_pct:x.oiChangePct,funding_rate:x.fundingRate,long_short_ratio:x.longShortRatio,turnover_usd:x.quoteTurnoverUsd,data_quality:x.dataQuality}};
+    const wave={id:newWave?undefined:prior?.id,wave_key:waveKey,inst_id:x.instId,asset:x.asset,direction:x.direction,wave_no:waveNo,state,first_seen_at:newWave?at:prior.first_seen_at,last_seen_at:at,out_of_radar_at:null,start_price:newWave?x.lastPrice:prior.start_price,current_price:x.lastPrice,peak_heat:Math.max(newWave?0:Number(prior?.peak_heat||0),x.heatScore),current_heat:x.heatScore,consecutive_hits:hits,consecutive_misses:0,last_event_at:at,metrics:{version:VERSION,activity_score:x.activityScore,direction_score:x.direction==='long'?x.longScore:x.shortScore,return_1h_pct:x.return1hPct,return_4h_pct:x.return4hPct,oi_change_pct:x.oiChangePct,funding_rate:x.fundingRate,long_short_ratio:x.longShortRatio,turnover_usd:x.quoteTurnoverUsd,data_quality:x.dataQuality}};
     waveWrites.push(wave);
     if(newWave) events.push(makeWaveEvent({...wave,id:newWave?null:prior?.id},'wave_started',state,x.lastPrice,x.heatScore,at,{wave_no:waveNo}));
     else if(state!==prior.state) events.push(makeWaveEvent({...wave,id:prior.id},state==='reactivated'?'wave_reactivated':'state_changed',state,x.lastPrice,x.heatScore,at,{from:prior.state,to:state}));
@@ -168,7 +169,7 @@ async function run() {
   }
   if(waveWrites.length) await db('hscan_radar_waves','on_conflict=wave_key',{method:'POST',body:waveWrites,prefer:'resolution=merge-duplicates,return=minimal'});
   if(events.length){const persisted=await db('hscan_radar_waves','select=id,wave_key&order=updated_at.desc&limit=5000');const ids=new Map(persisted.map(w=>[w.wave_key,w.id]));const eventRows=events.map(e=>({...e,wave_id:e.wave_id||ids.get(e.inst_id+':'+e.direction+':W'+e.wave_no)})).filter(e=>e.wave_id);if(eventRows.length)await db('hscan_radar_wave_events','on_conflict=event_key',{method:'POST',body:eventRows,prefer:'resolution=ignore-duplicates,return=minimal'});}
-  const run={run_key:'hscan-radar:'+bucket,started_at:new Date(started).toISOString(),completed_at:nowIso(),universe_count:eligible.length,liquid_count:eligible.length,scanned_count:valid.length,candidate_count:candidates.length,confirmed_count:candidates.filter(x=>x.heatScore>=65).length,errors:{failed_instruments:enriched.filter(x=>x.error).length},metadata:{version:VERSION,min_turnover_usd:MIN_TURNOVER_USD,max_scan:MAX_SCAN,enrich_limit:ENRICH_LIMIT,flow_enriched:flowMap.size,real_orders:false,discovery:'all live USDT perpetual tickers; ranked liquid subset analyzed'}};
+  const run={run_key:'hscan-radar:'+bucket,started_at:new Date(started).toISOString(),completed_at:nowIso(),universe_count:liveUniverse.length,liquid_count:eligible.length,scanned_count:valid.length,candidate_count:candidates.length,confirmed_count:candidates.filter(x=>x.heatScore>=65).length,errors:{failed_instruments:enriched.filter(x=>x.error).length},metadata:{version:VERSION,min_turnover_usd:MIN_TURNOVER_USD,max_scan:MAX_SCAN,enrich_limit:ENRICH_LIMIT,flow_enriched:flowMap.size,real_orders:false,discovery:'all live USDT perpetual tickers; ranked liquid subset analyzed'}};
   await db('hscan_radar_scan_runs','on_conflict=run_key',{method:'POST',body:run,prefer:'resolution=merge-duplicates,return=minimal'});
   console.log(JSON.stringify({version:VERSION,universe:eligible.length,scanned:valid.length,candidates:candidates.length,flowEnriched:flowMap.size,wavesWritten:waveWrites.length,events:events.length,durationMs:Date.now()-started,errors:enriched.filter(x=>x.error).slice(0,10)}));
 }
