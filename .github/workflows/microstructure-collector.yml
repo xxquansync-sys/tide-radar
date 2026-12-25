@@ -40,6 +40,8 @@ jobs:
         run: node scripts/detect-capital-behavior.mjs
       - name: Test BTC ETH WLD paper strategy engine
         run: TIDE_STRATEGY_TEST=1 node scripts/run-strategy-engine.mjs
+      - name: Check strategy runtime and tracker JavaScript syntax
+        run: node --check scripts/run-strategy-engine.mjs && node --check scripts/run-strategy-loop.mjs && node --check strategy-tracker.js
       - name: Run BTC ETH WLD risk checks every 10 seconds and strategy scans every 30 seconds
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
