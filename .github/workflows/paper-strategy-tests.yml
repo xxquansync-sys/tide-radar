@@ -8,6 +8,7 @@ on:
       - 'scripts/collect-market-context.mjs'
       - 'scripts/run-strategy-loop.mjs'
       - 'strategy-tracker.js'
+      - 'index.html'
       - 'api/strategy-tracker.js'
       - 'scripts/run-hscan-radar-shadow.mjs'
       - 'api/hscan-radar.js'
@@ -42,6 +43,7 @@ jobs:
           node --check scripts/collect-market-context.mjs
           node --check scripts/run-strategy-loop.mjs
           node --check strategy-tracker.js
+          node scripts/test-index-inline-syntax.mjs
           node --check api/strategy-tracker.js
           node --check scripts/run-hscan-radar-shadow.mjs
           node --check api/hscan-radar.js
