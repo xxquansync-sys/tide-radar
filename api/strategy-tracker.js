@@ -17,14 +17,15 @@ module.exports = async function handler(req, res) {
       const symbol=String(req.query?.symbol||'').toUpperCase();
       if(symbol&&!['BTC','ETH','WLD'].includes(symbol)){res.statusCode=400;return res.end(JSON.stringify({enabled:false,error:'Unsupported symbol'}));}
       const filter=symbol?'&symbol=eq.'+symbol:'';
-      const [open,closed,alerts,signals,engine]=await Promise.all([
+      const [open,closed,alerts,signals,events,engine]=await Promise.all([
         read('strategy_trades','select=*&status=eq.open'+filter+'&order=opened_at.desc&limit=100'),
         read('strategy_trades','select=*&status=eq.closed'+filter+'&order=closed_at.desc&limit=300'),
         read('strategy_alerts','select=*&'+(symbol?'symbol=eq.'+symbol+'&':'')+'order=occurred_at.desc&limit=200'),
         read('strategy_signals','select=*&'+(symbol?'symbol=eq.'+symbol+'&':'')+'order=signal_at.desc&limit=200'),
+        read('strategy_trade_events','select=*&'+(symbol?'symbol=eq.'+symbol+'&':'')+'order=occurred_at.desc&limit=300'),
         read('strategy_engine_state','select=*&engine_key=eq.hscan-paper&limit=1')
       ]);
-      return res.end(JSON.stringify({enabled:true,leverage:100,contracts:['BTC/USDT','ETH/USDT','WLD/USDT'],open,closed,alerts,signals,engine:engine[0]||null,fetchedAt:new Date().toISOString()}));
+      return res.end(JSON.stringify({enabled:true,leverage:100,contracts:['BTC/USDT','ETH/USDT','WLD/USDT'],open,closed,alerts,signals,events,engine:engine[0]||null,fetchedAt:new Date().toISOString()}));
     }
     if(req.method==='POST') {
       const origin=req.headers&&req.headers.origin,host=req.headers&&req.headers.host;
