@@ -9,6 +9,8 @@ on:
       - 'scripts/run-strategy-loop.mjs'
       - 'strategy-tracker.js'
       - 'api/strategy-tracker.js'
+      - 'scripts/run-hscan-radar-shadow.mjs'
+      - 'api/hscan-radar.js'
       - '.github/workflows/paper-strategy-tests.yml'
   push:
     branches: [main]
@@ -39,7 +41,12 @@ jobs:
           node --check scripts/run-strategy-loop.mjs
           node --check strategy-tracker.js
           node --check api/strategy-tracker.js
+          node --check scripts/run-hscan-radar-shadow.mjs
+          node --check api/hscan-radar.js
       - name: Test OKX market context array and object parsing
         run: TIDE_MARKET_CONTEXT_TEST=1 node scripts/collect-market-context.mjs
       - name: Test paper trade identity, reversal handling and context scoring
         run: TIDE_STRATEGY_TEST=1 node scripts/run-strategy-engine.mjs
+
+      - name: Test HScan radar scoring and wave lifecycle
+        run: HSCAN_RADAR_TEST=1 node scripts/run-hscan-radar-shadow.mjs
