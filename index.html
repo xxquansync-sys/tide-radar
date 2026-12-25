@@ -564,6 +564,28 @@ th{position:static!important;top:auto!important;z-index:auto!important}
 @media(max-width:700px){.okx-reserve-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.okx-reserve-table thead{display:none}.okx-reserve-table,.okx-reserve-table tbody,.okx-reserve-table tr,.okx-reserve-table td{display:block;width:100%;box-sizing:border-box}.okx-reserve-table tr{border:1px solid #e8eeee;border-radius:9px;margin:8px 0;padding:7px}.okx-reserve-table td{display:flex;justify-content:space-between;gap:12px;border:0;padding:6px 3px}.okx-reserve-table td:before{content:attr(data-label);color:#87949d;font-size:10px;flex-shrink:0}.okx-wallet-list{min-width:0;max-width:70%}}
 
 
+/* Three-column strategy workspace */
+.st-coin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.st-coin-panel{min-width:0;padding:13px}
+.st-coin-panel .head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.st-coin-panel .head h2{font-size:15px;margin:0}
+.st-coin-panel .head .tag{font-size:10px;white-space:normal}
+.st-coin-panel h3{font-size:12px;margin:16px 0 8px;color:var(--txt)}
+.st-coin-panel .scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.st-coin-panel table{width:100%;min-width:0;font-size:10px}
+.st-coin-panel th,.st-coin-panel td{padding:7px 6px;font-size:10px;white-space:nowrap}
+.st-coin-panel .st-empty{padding:17px 8px;font-size:11px;background:rgba(255,255,255,.018);border:1px dashed var(--line);border-radius:8px}
+.st-secondary{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.015)}
+.st-secondary summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 11px;color:var(--txt);font-size:11px;font-weight:650}
+.st-secondary summary::-webkit-details-marker{display:none}
+.st-secondary summary:after{content:"＋";color:var(--muted);font-size:13px}
+.st-secondary[open] summary:after{content:"－"}
+.st-secondary summary span{color:var(--muted);font-weight:400;font-size:10px;margin-left:auto}
+.st-secondary>.scroll,.st-secondary>.st-alert-list{margin:0 10px 10px;max-width:calc(100% - 20px)}
+.st-secondary .st-alert-list{max-height:260px}
+.st-history{max-height:440px}
+@media(max-width:1100px){.st-coin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.st-coin-grid{grid-template-columns:1fr}.st-coin-panel{padding:12px}.st-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .st-status{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;background:#101e2c;border:1px solid #29445b;border-radius:10px}.st-status small{display:block;color:var(--muted);margin-top:3px}.st-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-right:8px}.st-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.st-kpis{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:14px}.st-kpi .kvalue{font-size:20px}.st-empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:13px}.st-lower{grid-template-columns:1.7fr 1fr;margin-top:14px}.st-history{max-height:520px}.st-alert-list{max-height:520px;overflow:auto}.st-alert{display:flex;gap:9px;padding:11px 0;border-bottom:1px solid var(--line)}.st-alert:last-child{border:0}.st-alert-type{flex:0 0 auto;height:22px;padding:2px 7px;border-radius:5px;font-size:10px;background:#26364a;color:#b5c8dd}.st-alert-type.open{background:#123c35;color:#75e0b7}.st-alert-type.stop_loss{background:#47232d;color:#ff9ba8}.st-alert-type.take_profit{background:#1a3c35;color:#7ce1b8}.st-alert-type.close{background:#3b3449;color:#c4a7ff}.st-alert b{font-size:12px}.st-alert small{display:block;color:var(--muted);font-size:10px;margin-top:3px;line-height:1.5}.st-foot{margin-top:14px;color:var(--muted);font-size:11px;line-height:1.7}.st-foot b{color:var(--txt)}@media(max-width:850px){.st-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.st-lower{grid-template-columns:1fr}}@media(max-width:520px){.st-kpis{grid-template-columns:1fr 1fr}.st-status{align-items:flex-start}.st-actions{width:100%}}
 </style>
 </head>
