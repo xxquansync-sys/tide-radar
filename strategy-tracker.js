@@ -40,6 +40,25 @@ function money(v){var x=Number(v);return Number.isFinite(x)?(x>=0?'+':'')+x.toLo
 function pct(v){var x=Number(v);return Number.isFinite(x)?(x>=0?'+':'')+x.toFixed(2)+'%':'—';}
 function date(v){if(!v)return '—';var d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString(lang()==='en'?'en-US':'zh-CN',{hour12:false});}
 function side(s){return tr(s==='long'?'long':'short');}
+function alertTitle(a){
+ var raw=String(a.title||'').replace(/模拟/g,'').trim();
+ if(lang()==='zh')return raw;
+ var type={开仓:'Open',止盈:'Take Profit',止损:'Stop Loss',平仓:'Close'};
+ var m=String(a.title||'').match(/(?:模拟)?(开仓|止盈|止损|平仓)\s*(BTC|ETH|WLD)?\s*(做多|做空)?/);
+ if(m)return [type[m[1]]||m[1],m[2],m[3]==='做多'?'Long':m[3]==='做空'?'Short':''].filter(Boolean).join(' · ');
+ return raw.replace(/保证金/g,'Margin').replace(/名义仓位/g,'Notional').replace(/评分/g,'Score');
+}
+function alertDetail(value){
+ var raw=String(value||'').replace(/模拟/g,'');
+ if(lang()==='zh')return raw;
+ return raw.replace('原始仓位 部分减仓','Original position partially reduced')
+   .replace('本次实现','Realized this fill')
+   .replace('剩余','Remaining')
+   .replace('保证金','Margin')
+   .replace('名义仓位','Notional')
+   .replace('评分','Score')
+   .replace(/；/g,'; ');
+}
 function rowPrice(t){return state.prices[t.symbol]||Number(t.mark_price)||Number(t.entry_price);}
 function livePnl(t){var p=rowPrice(t),entry=Number(t.entry_price),qty=Number(t.remaining_quantity==null?t.quantity:t.remaining_quantity),gross=(t.direction==='long'?p-entry:entry-p)*qty,realized=Number(t.realized_pnl_usd)||0,funding=Number(t.funding_usd)||0,net=gross+realized+funding,margin=Number(t.margin_usd)||100;return {price:p,pnl:net,roi:net/margin*100};}
 function card(label,value,sub){return '<div class="panel st-kpi"><div class="klabel">'+label+'</div><div class="kvalue">'+value+'</div><div class="muted">'+sub+'</div></div>';}
@@ -80,7 +99,7 @@ function render(){
  root.querySelectorAll('.st-ack').forEach(function(button){button.onclick=function(){acknowledgeAlert(button.getAttribute('data-alert-key'),button);};});
 }
 async function fetchPrices(){var api=window.API||'https://okx-proxy.xxquansync.workers.dev';await Promise.all(symbols.map(async function(s){try{var r=await fetch(api+'/api/v5/market/ticker?instId='+s+'-USDT-SWAP',{cache:'no-store'});var j=await r.json();if(j.code==='0'&&j.data&&j.data[0])state.prices[s]=Number(j.data[0].last);}catch(_){}}));}
-function notifyNew(alerts){if(!state.seen){alerts.forEach(function(a){state.knownAlerts.add(a.alert_key);});state.seen=true;return;}alerts.slice().reverse().forEach(function(a){if(state.knownAlerts.has(a.alert_key))return;state.knownAlerts.add(a.alert_key);if('Notification'in window&&Notification.permission==='granted'){try{new Notification('['+a.symbol+'] '+a.title,{body:a.detail+' · '+(a.direction?side(a.direction):'')+' · '+n(a.price,6),tag:a.alert_key});}catch(_){}}});}
+function notifyNew(alerts){if(!state.seen){alerts.forEach(function(a){state.knownAlerts.add(a.alert_key);});state.seen=true;return;}alerts.slice().reverse().forEach(function(a){if(state.knownAlerts.has(a.alert_key))return;state.knownAlerts.add(a.alert_key);if('Notification'in window&&Notification.permission==='granted'){try{new Notification('['+a.symbol+'] '+alertTitle(a),{body:alertDetail(a.detail)+' · '+(a.direction?side(a.direction):'')+' · '+n(a.price,6),tag:a.alert_key});}catch(_){}}});}
 async function enableNotifications(){if(!('Notification'in window)){alert(tr('notifyUnavailable'));return;}var p=await Notification.requestPermission();state.permission=p==='granted';render();if(!state.permission)alert(tr('notifyDeniedMsg'));}
 async function acknowledgeAlert(alertKey,button){if(!alertKey||!button||button.disabled)return;button.disabled=true;button.textContent=tr('ackProcessing');try{var r=await fetch('/api/strategy-tracker',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'acknowledge',alertKey:alertKey})});var j=await r.json();if(!r.ok||!j.acknowledged)throw new Error(j.error||tr('ackError'));await load();}catch(e){button.disabled=false;button.textContent=tr('ackRetry');alert(String(e.message||e));}}
 async function load(){if(state.loading)return;state.loading=true;try{var r=await fetch('/api/strategy-tracker',{cache:'no-store'});var j=await r.json();if(!r.ok||!j.enabled)throw new Error(j.error||tr('apiError'));state.data=j;state.error='';notifyNew(j.alerts||[]);await fetchPrices();}catch(e){state.error=tr('dataError')+String(e.message||e);state.data=state.data||{open:[],closed:[],alerts:[],signals:[],engine:null};}finally{state.loading=false;render();}}
