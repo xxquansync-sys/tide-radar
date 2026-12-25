@@ -130,7 +130,7 @@ function test() {
     ['1760000005000', '100', '125'],
     ['1760000006000', '110', '140']);
   const expected = ['last_price', 'last_price', 'open_interest_usd', 'funding_rate', 'spot_swap_basis_pct'];
-  if (rows.length < 5 || expected.some(metric => !rows.some(row => row.metric === metric))) throw new Error('market context mapping test failed');
+  if (rows.length !== 8 || expected.some(metric => !rows.some(row => row.metric === metric))) throw new Error('market context mapping test failed');
   const basis = rows.find(x => x.metric === 'spot_swap_basis_pct');
   if (Math.abs(basis.metric_value - 0.1) > 1e-9 || basis.data_quality !== 'estimated') throw new Error('basis calculation test failed');
   if (rows.find(x => x.metric === 'open_interest_usd').metric_value !== 123456789) throw new Error('OI mapping test failed');
