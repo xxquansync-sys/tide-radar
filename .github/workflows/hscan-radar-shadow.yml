@@ -32,3 +32,4 @@ jobs:
           HSCAN_MIN_TURNOVER_USD: '5000000'
           HSCAN_MAX_SCAN: '100'
           HSCAN_ENRICH_LIMIT: '35'
+          HSCAN_CONCURRENCY: '2'
