@@ -123,16 +123,17 @@ async function run() {
   const flowTargets = valid.slice(0,Math.min(ENRICH_LIMIT,valid.length));
   const flowResults = await mapLimit(flowTargets, CONCURRENCY, async item=>{
     const ccy=item.asset;
-    const [ratioRows, flowRows] = await Promise.all([
+    const [ratioRows, spotRows, flowRows] = await Promise.all([
       getJson('/api/v5/rubik/stat/contracts/long-short-account-ratio?ccy='+encodeURIComponent(ccy)+'&period=5m'),
+      getJson('/api/v5/rubik/stat/taker-volume?ccy='+encodeURIComponent(ccy)+'&instType=SPOT&period=5m'),
       getJson('/api/v5/rubik/stat/taker-volume-contract?instId='+encodeURIComponent(item.instId)+'&unit=0&period=5m')
     ]);
-    const ratioRow=ratioRows[0], flow=flowParts(flowRows[0]);
+    const ratioRow=ratioRows[0], spotFlow=flowParts(spotRows[0]), perpFlow=flowParts(flowRows[0]);
     const px=item.lastPrice;
-    return { instId:item.instId, longShortRatio:num(Array.isArray(ratioRow)?ratioRow[1]:(ratioRow?.ratio??ratioRow?.longShortRatio)), perpFlowUsd:flow.buy!==null&&flow.sell!==null?(flow.buy-flow.sell)*px:null };
+    return { instId:item.instId, longShortRatio:num(Array.isArray(ratioRow)?ratioRow[1]:(ratioRow?.ratio??ratioRow?.longShortRatio)), spotFlowUsd:spotFlow.buy!==null&&spotFlow.sell!==null?(spotFlow.buy-spotFlow.sell)*px:null, perpFlowUsd:perpFlow.buy!==null&&perpFlow.sell!==null?(perpFlow.buy-perpFlow.sell)*px:null };
   });
   const flowMap=new Map(flowResults.filter(x=>!x.error).map(x=>[x.instId,x]));
-  for(const item of valid){const f=flowMap.get(item.instId);if(f){item.longShortRatio=f.longShortRatio;item.perpFlowUsd=f.perpFlowUsd;item.dataQuality=item.oiUsd!==null&&item.fundingRate!==null&&f.longShortRatio!==null&&f.perpFlowUsd!==null?'complete':'partial';}}
+  for(const item of valid){const f=flowMap.get(item.instId);if(f){item.longShortRatio=f.longShortRatio;item.spotFlowUsd=f.spotFlowUsd;item.perpFlowUsd=f.perpFlowUsd;item.dataQuality=item.oiUsd!==null&&item.fundingRate!==null&&f.longShortRatio!==null&&f.spotFlowUsd!==null&&f.perpFlowUsd!==null?'complete':'partial';}}
   const scored=scoreUniverse(valid);
   const snapshotRows=scored.map(x=>({snapshot_key:x.instId+':'+bucket,inst_id:x.instId,asset:x.asset,observed_at:at,last_price:x.lastPrice,change_24h_pct:x.change24hPct,quote_turnover_usd:x.quoteTurnoverUsd,return_15m_pct:x.return15mPct,return_1h_pct:x.return1hPct,return_4h_pct:x.return4hPct,volume_ratio:x.volumeRatio,oi_usd:x.oiUsd,oi_change_pct:x.oiChangePct,funding_rate:x.fundingRate,long_short_ratio:x.longShortRatio,spot_flow_usd:x.spotFlowUsd,perp_flow_usd:x.perpFlowUsd,long_score:x.longScore,short_score:x.shortScore,activity_score:x.activityScore,heat_score:x.heatScore,data_quality:x.dataQuality,features:{version:VERSION,direction:x.direction,candle_at:x.candleAt,turnover_method:'OKX volCcy24h * last (estimated USD notional)',high24h:x.high24h,low24h:x.low24h}}));
   const instrumentRows=scored.map(x=>({inst_id:x.instId,asset:x.asset,state:'live',quote_turnover_usd:x.quoteTurnoverUsd,last_price:x.lastPrice,change_24h_pct:x.change24hPct,oi_usd:x.oiUsd,oi_change_pct:x.oiChangePct,funding_rate:x.fundingRate,long_short_ratio:x.longShortRatio,spot_flow_usd:x.spotFlowUsd,perp_flow_usd:x.perpFlowUsd,last_seen_at:at,last_scanned_at:at,metadata:{version:VERSION,data_quality:x.dataQuality,turnover_method:'volCcy24h*last'}}));
