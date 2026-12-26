@@ -26,18 +26,18 @@ function atr(bars,period=14){
 function parseCandles(raw){
  return raw.slice().reverse().map(x=>({ts:Number(x[0]),o:+x[1],h:+x[2],l:+x[3],c:+x[4],vol:+x[5],confirmed:String(x[8]??'1')==='1'})).filter(x=>x.c>0&&x.confirmed);
 }
-function maTrend(bars){
+function maTrend(bars,requirePrice=true){
  const c=bars.map(x=>x.c),i=c.length;
  if(i<35)return {direction:null,ma7:null,ma30:null};
  const m7=sma(c,7),m30=sma(c,30),old7=sma(c,7,i-3),old30=sma(c,30,i-3),last=bars[i-1];
- const long=m7>m30&&m7>old7&&m30>=old30&&last.c>m7;
- const short=m7<m30&&m7<old7&&m30<=old30&&last.c<m7;
+ const long=m7>m30&&m7>old7&&m30>=old30&&(!requirePrice||last.c>m7);
+ const short=m7<m30&&m7<old7&&m30<=old30&&(!requirePrice||last.c<m7);
  return {direction:long?'long':short?'short':null,ma7:m7,ma30:m30,oldMa7:old7,oldMa30:old30,price:last.c};
 }
 function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
  const h4=parseCandles(raw4h),m15=parseCandles(raw15m),m3=parseCandles(raw3m);
  if(h4.length<35||m15.length<35||m3.length<35)throw new Error('insufficient confirmed candles for 4H/15M/3M MA7/MA30');
- const t4=maTrend(h4),t15=maTrend(m15),t3=maTrend(m3),last15=m15.at(-1),last3=m3.at(-1);
+ const t4=maTrend(h4,false),t15=maTrend(m15),t3=maTrend(m3),last15=m15.at(-1),last3=m3.at(-1);
  const a15=atr(m15),a3=atr(m3);
  const prior=m15.slice(-(BOX_LOOKBACK+1),-1);
  const boxHigh=Math.max(...prior.map(x=>x.h)),boxLow=Math.min(...prior.map(x=>x.l));
