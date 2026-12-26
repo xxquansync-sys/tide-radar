@@ -84,6 +84,9 @@ function leftProbeBreakevenExit(stage,bias15m,direction,price,entry){
  const dir=direction==='long'?1:-1,breakeven=dir===1?entry*(1+2*FEE_RATE):entry*(1-2*FEE_RATE);
  return dir===1?price>=breakeven:price<=breakeven;
 }
+function allocationForStage(stage){
+ return stage==='confirmed'?{margin:MARGIN,notional:NOTIONAL,positionStage:'confirmed'}:{margin:LEFT_MARGIN,notional:LEFT_NOTIONAL,positionStage:'left'};
+}
 
 async function loadMarketContext(symbol){
 const metrics=['open_interest_usd','funding_rate','long_short_account_ratio','spot_taker_net_volume','swap_taker_net_volume'];
@@ -139,12 +142,13 @@ async function processOpenTrade(trade,signal){
 }
 
 async function openTrade(signal,signalId){
- const opened=iso(),price=signal.price,qty=LEFT_NOTIONAL/price,tradeKey=key('paper',signal.symbol,randomUUID()),fee=price*qty*FEE_RATE;
- const snapshot={...signal,positionStage:'left',stopPrice:signal.stopPrice,entryReason:'left-side 20% probe; 4H bias + early 15M MA positioning + 3M pullback reclaim'};
- const rows=await db('strategy_trades','on_conflict=trade_key',{method:'POST',body:{trade_key:tradeKey,signal_id:signalId,symbol:signal.symbol,contract:signal.symbol+'-USDT-SWAP',direction:signal.direction,status:'open',leverage:LEVERAGE,margin_usd:LEFT_MARGIN,notional_usd:LEFT_NOTIONAL,quantity:qty,remaining_quantity:qty,entry_price:price,mark_price:price,fees_usd:fee,realized_pnl_usd:-fee,opened_at:opened,strategy_version:VERSION,entry_snapshot:snapshot},prefer:'resolution=ignore-duplicates,return=representation'});
+ const opened=iso(),price=signal.price,allocation=allocationForStage(signal.entryStage),qty=allocation.notional/price,tradeKey=key('paper',signal.symbol,randomUUID()),fee=price*qty*FEE_RATE;
+ const snapshot={...signal,positionStage:allocation.positionStage,stopPrice:signal.stopPrice,entryReason:allocation.positionStage==='left'?'left-side 20% probe; 4H bias + early 15M MA positioning + 3M pullback reclaim':'15M trend confirmed on first eligible entry; full planned position'};
+ const rows=await db('strategy_trades','on_conflict=trade_key',{method:'POST',body:{trade_key:tradeKey,signal_id:signalId,symbol:signal.symbol,contract:signal.symbol+'-USDT-SWAP',direction:signal.direction,status:'open',leverage:LEVERAGE,margin_usd:allocation.margin,notional_usd:allocation.notional,quantity:qty,remaining_quantity:qty,entry_price:price,mark_price:price,fees_usd:fee,realized_pnl_usd:-fee,opened_at:opened,strategy_version:VERSION,entry_snapshot:snapshot},prefer:'resolution=ignore-duplicates,return=representation'});
  const trade=rows[0];if(!trade)return;
- await logEvent(trade,'open',price,qty,0,fee,qty,{signal,position_stage:'left',margin_usd:LEFT_MARGIN,notional_usd:LEFT_NOTIONAL,fee_estimate:true},'open');
- await insertAlert({alert_key:key('alert',tradeKey,'open'),trade_id:trade.id,signal_id:signalId,symbol:trade.symbol,direction:trade.direction,alert_type:'open',title:'左侧试仓 '+trade.symbol+' '+(trade.direction==='long'?'做多':'做空'),detail:'左侧20%试仓 · 保证金 $2,000 · 名义仓位 $200,000 · 等待15M趋势确认',price,occurred_at:opened,metadata:{trade_key:tradeKey,rule_version:VERSION,position_stage:'left',stop_price:signal.stopPrice}});
+ await logEvent(trade,'open',price,qty,0,fee,qty,{signal,position_stage:allocation.positionStage,margin_usd:allocation.margin,notional_usd:allocation.notional,fee_estimate:true},'open');
+ const isLeft=allocation.positionStage==='left';
+ await insertAlert({alert_key:key('alert',tradeKey,'open'),trade_id:trade.id,signal_id:signalId,symbol:trade.symbol,direction:trade.direction,alert_type:'open',title:(isLeft?'左侧试仓 ':'趋势确认入场 ')+trade.symbol+' '+(trade.direction==='long'?'做多':'做空'),detail:isLeft?'左侧20%试仓 · 保证金 $2,000 · 名义仓位 $200,000 · 等待15M趋势确认':'趋势已确认 · 初始直接投入100%计划仓位 · 保证金 $10,000 · 名义仓位 $1,000,000',price,occurred_at:opened,metadata:{trade_key:tradeKey,rule_version:VERSION,position_stage:allocation.positionStage,stop_price:signal.stopPrice}});
 }
 
 async function addConfirmedPosition(trade,signal,signalId){
@@ -214,6 +218,8 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  const down=[...vals].reverse();
  if((sma(down,7)>=sma(down,30)?'long':'short')!=='short')throw new Error('4H binary short classification failed');
  if(LEFT_MARGIN!==2000||CONFIRM_ADD_MARGIN!==8000||LEFT_NOTIONAL!==200000||CONFIRM_ADD_NOTIONAL!==800000)throw new Error('20/80 allocation test failed');
+ const leftAllocation=allocationForStage('left'),confirmedAllocation=allocationForStage('confirmed');
+ if(leftAllocation.margin!==2000||leftAllocation.notional!==200000||confirmedAllocation.margin!==10000||confirmedAllocation.notional!==1000000)throw new Error('initial stage allocation test failed');
  if(!leftProbeBreakevenExit('left',null,'long',100.1,100))throw new Error('left long breakeven exit test failed');
  if(!leftProbeBreakevenExit('left',null,'short',99.9,100))throw new Error('left short breakeven exit test failed');
  if(leftProbeBreakevenExit('left','long','long',100.1,100))throw new Error('confirmed 15M trend must retain left probe');
