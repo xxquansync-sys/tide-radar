@@ -1,0 +1,2335 @@
+{
+  "source": "HScan user-provided public alert export",
+  "timezone": "unknown; preserve displayed wall-clock time until price-aligned",
+  "year": 2026,
+  "records": [
+    {
+      "id": "BTC-1",
+      "asset": "BTC",
+      "direction": "short",
+      "entryPrice": 49335.4,
+      "entryMonth": 12,
+      "entryDay": 26,
+      "entryHour": 11,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 26,
+          "hour": 11,
+          "minute": 54,
+          "stage": 1,
+          "price": 49200,
+          "roiPct": 27.44
+        },
+        {
+          "month": 12,
+          "day": 26,
+          "hour": 11,
+          "minute": 56,
+          "stage": 2,
+          "price": 48859.1,
+          "roiPct": 96.54
+        },
+        {
+          "month": 12,
+          "day": 26,
+          "hour": 12,
+          "minute": 7,
+          "stage": 3,
+          "price": 48826.9,
+          "roiPct": 103.07
+        }
+      ],
+      "maxRoiPct": 145.41,
+      "finalPrice": 48618,
+      "finalMonth": 12,
+      "finalDay": 26,
+      "finalHour": 18,
+      "finalMinute": 6,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：空头方向\n提醒价格：\n49,335.40\n提醒时间：\n12月26日 11:15\n止盈目标：\n12月26日 11:54（止盈目标1达成）\n价格：49,200.00（+27.44%）\n12月26日 11:56（止盈目标2达成）\n价格：48,859.10（+96.54%）\n12月26日 12:07（止盈目标3达成）\n价格：48,826.90（+103.07%）\n最高收益率：\n+145.41%\n价格：\n48,618.00\n时间：\n12月26日 18:06\n胜\nWin"
+    },
+    {
+      "id": "BTC-2",
+      "asset": "BTC",
+      "direction": "long",
+      "entryPrice": 49775.4,
+      "entryMonth": 12,
+      "entryDay": 26,
+      "entryHour": 5,
+      "entryMinute": 45,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 26,
+          "hour": 6,
+          "minute": 3,
+          "stage": 1,
+          "price": 49924.7,
+          "roiPct": 29.99
+        },
+        {
+          "month": 12,
+          "day": 26,
+          "hour": 6,
+          "minute": 3,
+          "stage": 2,
+          "price": 50067.7,
+          "roiPct": 58.72
+        }
+      ],
+      "maxRoiPct": 99.89,
+      "finalPrice": 50272.6,
+      "finalMonth": 12,
+      "finalDay": 26,
+      "finalHour": 6,
+      "finalMinute": 3,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：多头方向\n提醒价格：\n49,775.40\n提醒时间：\n12月26日 05:45\n止盈目标：\n12月26日 06:03（止盈目标1达成）\n价格：49,924.70（+29.99%）\n12月26日 06:03（止盈目标2达成）\n价格：50,067.70（+58.72%）\n最高收益率：\n+99.89%\n价格：\n50,272.60\n时间：\n12月26日 06:03\n胜\nWin"
+    },
+    {
+      "id": "BTC-3",
+      "asset": "BTC",
+      "direction": "short",
+      "entryPrice": 49654.1,
+      "entryMonth": 12,
+      "entryDay": 25,
+      "entryHour": 21,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 21,
+          "minute": 16,
+          "stage": 1,
+          "price": 49546.7,
+          "roiPct": 21.63
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 22,
+          "minute": 37,
+          "stage": 2,
+          "price": 49405,
+          "roiPct": 50.17
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 23,
+          "minute": 14,
+          "stage": 3,
+          "price": 49142.1,
+          "roiPct": 103.11
+        }
+      ],
+      "maxRoiPct": 117.07,
+      "finalPrice": 49072.8,
+      "finalMonth": 12,
+      "finalDay": 25,
+      "finalHour": 23,
+      "finalMinute": 14,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：空头方向\n提醒价格：\n49,654.10\n提醒时间：\n12月25日 21:15\n止盈目标：\n12月25日 21:16（止盈目标1达成）\n价格：49,546.70（+21.63%）\n12月25日 22:37（止盈目标2达成）\n价格：49,405.00（+50.17%）\n12月25日 23:14（止盈目标3达成）\n价格：49,142.10（+103.11%）\n最高收益率：\n+117.07%\n价格：\n49,072.80\n时间：\n12月25日 23:14\n胜\nWin"
+    },
+    {
+      "id": "BTC-4",
+      "asset": "BTC",
+      "direction": "long",
+      "entryPrice": 49368.4,
+      "entryMonth": 12,
+      "entryDay": 25,
+      "entryHour": 6,
+      "entryMinute": 30,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 9,
+          "minute": 9,
+          "stage": 1,
+          "price": 49544,
+          "roiPct": 35.57
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 13,
+          "minute": 19,
+          "stage": 2,
+          "price": 49666.5,
+          "roiPct": 60.38
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 15,
+          "minute": 50,
+          "stage": 3,
+          "price": 49897.8,
+          "roiPct": 107.23
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 17,
+          "minute": 49,
+          "stage": 4,
+          "price": 50365.2,
+          "roiPct": 201.91
+        }
+      ],
+      "maxRoiPct": 263.59,
+      "finalPrice": 50669.7,
+      "finalMonth": 12,
+      "finalDay": 25,
+      "finalHour": 18,
+      "finalMinute": 38,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：多头方向\n提醒价格：\n49,368.40\n提醒时间：\n12月25日 06:30\n止盈目标：\n12月25日 09:09（止盈目标1达成）\n价格：49,544.00（+35.57%）\n12月25日 13:19（止盈目标2达成）\n价格：49,666.50（+60.38%）\n12月25日 15:50（止盈目标3达成）\n价格：49,897.80（+107.23%）\n12月25日 17:49（止盈目标4达成）\n价格：50,365.20（+201.91%）\n最高收益率：\n+263.59%\n价格：\n50,669.70\n时间：\n12月25日 18:38\n胜\nWin"
+    },
+    {
+      "id": "BTC-5",
+      "asset": "BTC",
+      "direction": "short",
+      "entryPrice": 48632.8,
+      "entryMonth": 12,
+      "entryDay": 25,
+      "entryHour": 2,
+      "entryMinute": 45,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 2,
+          "minute": 46,
+          "stage": 1,
+          "price": 48502,
+          "roiPct": 26.9
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 3,
+          "minute": 8,
+          "stage": 2,
+          "price": 48310.3,
+          "roiPct": 66.31
+        }
+      ],
+      "maxRoiPct": 94.09,
+      "finalPrice": 48175.2,
+      "finalMonth": 12,
+      "finalDay": 25,
+      "finalHour": 4,
+      "finalMinute": 17,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：空头方向\n提醒价格：\n48,632.80\n提醒时间：\n12月25日 02:45\n止盈目标：\n12月25日 02:46（止盈目标1达成）\n价格：48,502.00（+26.90%）\n12月25日 03:08（止盈目标2达成）\n价格：48,310.30（+66.31%）\n最高收益率：\n+94.09%\n价格：\n48,175.20\n时间：\n12月25日 04:17\n胜\nWin"
+    },
+    {
+      "id": "BTC-6",
+      "asset": "BTC",
+      "direction": "long",
+      "entryPrice": 47085.8,
+      "entryMonth": 12,
+      "entryDay": 24,
+      "entryHour": 3,
+      "entryMinute": 45,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 4,
+          "minute": 25,
+          "stage": 1,
+          "price": 47186.6,
+          "roiPct": 21.41
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 4,
+          "minute": 46,
+          "stage": 2,
+          "price": 47334.7,
+          "roiPct": 52.86
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 13,
+          "minute": 31,
+          "stage": 3,
+          "price": 47567.8,
+          "roiPct": 102.37
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 16,
+          "minute": 21,
+          "stage": 4,
+          "price": 48029.8,
+          "roiPct": 200.49
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 20,
+          "minute": 56,
+          "stage": 5,
+          "price": 48504.6,
+          "roiPct": 301.32
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 22,
+          "minute": 52,
+          "stage": 6,
+          "price": 49012.1,
+          "roiPct": 409.1
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 23,
+          "minute": 8,
+          "stage": 7,
+          "price": 49457.8,
+          "roiPct": 503.76
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 0,
+          "minute": 18,
+          "stage": 8,
+          "price": 49943.9,
+          "roiPct": 607
+        }
+      ],
+      "maxRoiPct": 608.21,
+      "finalPrice": 49949.6,
+      "finalMonth": 12,
+      "finalDay": 25,
+      "finalHour": 0,
+      "finalMinute": 18,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：多头方向\n提醒价格：\n47,085.80\n提醒时间：\n12月24日 03:45\n止盈目标：\n12月24日 04:25（止盈目标1达成）\n价格：47,186.60（+21.41%）\n12月24日 04:46（止盈目标2达成）\n价格：47,334.70（+52.86%）\n12月24日 13:31（止盈目标3达成）\n价格：47,567.80（+102.37%）\n12月24日 16:21（止盈目标4达成）\n价格：48,029.80（+200.49%）\n12月24日 20:56（止盈目标5达成）\n价格：48,504.60（+301.32%）\n12月24日 22:52（止盈目标6达成）\n价格：49,012.10（+409.10%）\n12月24日 23:08（止盈目标7达成）\n价格：49,457.80（+503.76%）\n12月25日 00:18（止盈目标8达成）\n价格：49,943.90（+607.00%）\n最高收益率：\n+608.21%\n价格：\n49,949.60\n时间：\n12月25日 00:18\n胜\nWin"
+    },
+    {
+      "id": "BTC-7",
+      "asset": "BTC",
+      "direction": "short",
+      "entryPrice": 47396.3,
+      "entryMonth": 12,
+      "entryDay": 23,
+      "entryHour": 9,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 9,
+          "minute": 28,
+          "stage": 1,
+          "price": 47301,
+          "roiPct": 20.11
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 9,
+          "minute": 36,
+          "stage": 2,
+          "price": 47159.1,
+          "roiPct": 50.05
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 10,
+          "minute": 5,
+          "stage": 3,
+          "price": 46835.6,
+          "roiPct": 118.3
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 22,
+          "minute": 33,
+          "stage": 4,
+          "price": 46440.5,
+          "roiPct": 201.66
+        }
+      ],
+      "maxRoiPct": 272.7,
+      "finalPrice": 46103.8,
+      "finalMonth": 12,
+      "finalDay": 23,
+      "finalHour": 23,
+      "finalMinute": 19,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：空头方向\n提醒价格：\n47,396.30\n提醒时间：\n12月23日 09:15\n止盈目标：\n12月23日 09:28（止盈目标1达成）\n价格：47,301.00（+20.11%）\n12月23日 09:36（止盈目标2达成）\n价格：47,159.10（+50.05%）\n12月23日 10:05（止盈目标3达成）\n价格：46,835.60（+118.30%）\n12月23日 22:33（止盈目标4达成）\n价格：46,440.50（+201.66%）\n最高收益率：\n+272.70%\n价格：\n46,103.80\n时间：\n12月23日 23:19\n胜\nWin"
+    },
+    {
+      "id": "BTC-8",
+      "asset": "BTC",
+      "direction": "long",
+      "entryPrice": 46587.7,
+      "entryMonth": 12,
+      "entryDay": 23,
+      "entryHour": 4,
+      "entryMinute": 30,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 4,
+          "minute": 41,
+          "stage": 1,
+          "price": 46784.2,
+          "roiPct": 42.18
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 4,
+          "minute": 41,
+          "stage": 2,
+          "price": 46823,
+          "roiPct": 50.51
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 4,
+          "minute": 55,
+          "stage": 3,
+          "price": 47064.9,
+          "roiPct": 102.43
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 5,
+          "minute": 13,
+          "stage": 4,
+          "price": 47544.3,
+          "roiPct": 205.33
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 5,
+          "minute": 32,
+          "stage": 5,
+          "price": 47988.6,
+          "roiPct": 300.7
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 6,
+          "minute": 10,
+          "stage": 6,
+          "price": 48460,
+          "roiPct": 401.89
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 6,
+          "minute": 19,
+          "stage": 7,
+          "price": 48935.8,
+          "roiPct": 504.02
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 6,
+          "minute": 23,
+          "stage": 8,
+          "price": 49516.3,
+          "roiPct": 628.62
+        }
+      ],
+      "maxRoiPct": 642.29,
+      "finalPrice": 49580,
+      "finalMonth": 12,
+      "finalDay": 23,
+      "finalHour": 6,
+      "finalMinute": 23,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：多头方向\n提醒价格：\n46,587.70\n提醒时间：\n12月23日 04:30\n止盈目标：\n12月23日 04:41（止盈目标1达成）\n价格：46,784.20（+42.18%）\n12月23日 04:41（止盈目标2达成）\n价格：46,823.00（+50.51%）\n12月23日 04:55（止盈目标3达成）\n价格：47,064.90（+102.43%）\n12月23日 05:13（止盈目标4达成）\n价格：47,544.30（+205.33%）\n12月23日 05:32（止盈目标5达成）\n价格：47,988.60（+300.70%）\n12月23日 06:10（止盈目标6达成）\n价格：48,460.00（+401.89%）\n12月23日 06:19（止盈目标7达成）\n价格：48,935.80（+504.02%）\n12月23日 06:23（止盈目标8达成）\n价格：49,516.30（+628.62%）\n最高收益率：\n+642.29%\n价格：\n49,580.00\n时间：\n12月23日 06:23\n胜\nWin"
+    },
+    {
+      "id": "BTC-9",
+      "asset": "BTC",
+      "direction": "short",
+      "entryPrice": 44985.8,
+      "entryMonth": 12,
+      "entryDay": 23,
+      "entryHour": 1,
+      "entryMinute": 30,
+      "takeProfits": [],
+      "maxRoiPct": 13.96,
+      "finalPrice": 44923,
+      "finalMonth": 12,
+      "finalDay": 23,
+      "finalHour": 1,
+      "finalMinute": 36,
+      "result": "lose",
+      "rawText": "BTC\n提醒类别：空头方向\n提醒价格：\n44,985.80\n提醒时间：\n12月23日 01:30\n止盈目标：\n暂无止盈目标记录\n\n最高收益率：\n+13.96%\n价格：\n44,923.00\n时间：\n12月23日 01:36\n负\nLose"
+    },
+    {
+      "id": "BTC-10",
+      "asset": "BTC",
+      "direction": "long",
+      "entryPrice": 45489.2,
+      "entryMonth": 12,
+      "entryDay": 22,
+      "entryHour": 16,
+      "entryMinute": 45,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 16,
+          "minute": 54,
+          "stage": 1,
+          "price": 45582.5,
+          "roiPct": 20.51
+        }
+      ],
+      "maxRoiPct": 58.83,
+      "finalPrice": 45756.8,
+      "finalMonth": 12,
+      "finalDay": 22,
+      "finalHour": 18,
+      "finalMinute": 36,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：多头方向\n提醒价格：\n45,489.20\n提醒时间：\n12月22日 16:45\n止盈目标：\n12月22日 16:54（止盈目标1达成）\n价格：45,582.50（+20.51%）\n最高收益率：\n+58.83%\n价格：\n45,756.80\n时间：\n12月22日 18:36\n胜\nWin"
+    },
+    {
+      "id": "BTC-11",
+      "asset": "BTC",
+      "direction": "short",
+      "entryPrice": 44984,
+      "entryMonth": 12,
+      "entryDay": 22,
+      "entryHour": 13,
+      "entryMinute": 30,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 13,
+          "minute": 31,
+          "stage": 1,
+          "price": 44873.9,
+          "roiPct": 24.48
+        },
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 13,
+          "minute": 50,
+          "stage": 2,
+          "price": 44753.1,
+          "roiPct": 51.33
+        }
+      ],
+      "maxRoiPct": 83.14,
+      "finalPrice": 44610,
+      "finalMonth": 12,
+      "finalDay": 22,
+      "finalHour": 14,
+      "finalMinute": 42,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：空头方向\n提醒价格：\n44,984.00\n提醒时间：\n12月22日 13:30\n止盈目标：\n12月22日 13:31（止盈目标1达成）\n价格：44,873.90（+24.48%）\n12月22日 13:50（止盈目标2达成）\n价格：44,753.10（+51.33%）\n最高收益率：\n+83.14%\n价格：\n44,610.00\n时间：\n12月22日 14:42\n胜\nWin"
+    },
+    {
+      "id": "BTC-12",
+      "asset": "BTC",
+      "direction": "long",
+      "entryPrice": 45328.7,
+      "entryMonth": 12,
+      "entryDay": 22,
+      "entryHour": 10,
+      "entryMinute": 30,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 10,
+          "minute": 33,
+          "stage": 1,
+          "price": 45420.1,
+          "roiPct": 20.16
+        },
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 10,
+          "minute": 34,
+          "stage": 2,
+          "price": 45561,
+          "roiPct": 51.25
+        },
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 11,
+          "minute": 48,
+          "stage": 3,
+          "price": 45787.9,
+          "roiPct": 101.3
+        }
+      ],
+      "maxRoiPct": 123.83,
+      "finalPrice": 45890,
+      "finalMonth": 12,
+      "finalDay": 22,
+      "finalHour": 12,
+      "finalMinute": 14,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：多头方向\n提醒价格：\n45,328.70\n提醒时间：\n12月22日 10:30\n止盈目标：\n12月22日 10:33（止盈目标1达成）\n价格：45,420.10（+20.16%）\n12月22日 10:34（止盈目标2达成）\n价格：45,561.00（+51.25%）\n12月22日 11:48（止盈目标3达成）\n价格：45,787.90（+101.30%）\n最高收益率：\n+123.83%\n价格：\n45,890.00\n时间：\n12月22日 12:14\n胜\nWin"
+    },
+    {
+      "id": "BTC-13",
+      "asset": "BTC",
+      "direction": "short",
+      "entryPrice": 46489.8,
+      "entryMonth": 12,
+      "entryDay": 20,
+      "entryHour": 22,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 22,
+          "minute": 30,
+          "stage": 1,
+          "price": 46310.6,
+          "roiPct": 38.55
+        },
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 22,
+          "minute": 30,
+          "stage": 2,
+          "price": 46234.6,
+          "roiPct": 54.89
+        },
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 22,
+          "minute": 52,
+          "stage": 3,
+          "price": 45992.5,
+          "roiPct": 106.97
+        },
+        {
+          "month": 12,
+          "day": 21,
+          "hour": 10,
+          "minute": 55,
+          "stage": 4,
+          "price": 45550.9,
+          "roiPct": 201.96
+        },
+        {
+          "month": 12,
+          "day": 21,
+          "hour": 18,
+          "minute": 12,
+          "stage": 5,
+          "price": 45083.1,
+          "roiPct": 302.58
+        },
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 4,
+          "minute": 27,
+          "stage": 6,
+          "price": 44503.8,
+          "roiPct": 427.19
+        }
+      ],
+      "maxRoiPct": 446.53,
+      "finalPrice": 44413.9,
+      "finalMonth": 12,
+      "finalDay": 22,
+      "finalHour": 4,
+      "finalMinute": 27,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：空头方向\n提醒价格：\n46,489.80\n提醒时间：\n12月20日 22:15\n止盈目标：\n12月20日 22:30（止盈目标1达成）\n价格：46,310.60（+38.55%）\n12月20日 22:30（止盈目标2达成）\n价格：46,234.60（+54.89%）\n12月20日 22:52（止盈目标3达成）\n价格：45,992.50（+106.97%）\n12月21日 10:55（止盈目标4达成）\n价格：45,550.90（+201.96%）\n12月21日 18:12（止盈目标5达成）\n价格：45,083.10（+302.58%）\n12月22日 04:27（止盈目标6达成）\n价格：44,503.80（+427.19%）\n最高收益率：\n+446.53%\n价格：\n44,413.90\n时间：\n12月22日 04:27\n胜\nWin"
+    },
+    {
+      "id": "BTC-14",
+      "asset": "BTC",
+      "direction": "long",
+      "entryPrice": 47081.2,
+      "entryMonth": 12,
+      "entryDay": 20,
+      "entryHour": 21,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 21,
+          "minute": 17,
+          "stage": 1,
+          "price": 47182.3,
+          "roiPct": 21.47
+        },
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 21,
+          "minute": 30,
+          "stage": 2,
+          "price": 47324.9,
+          "roiPct": 51.76
+        }
+      ],
+      "maxRoiPct": 63.34,
+      "finalPrice": 47379.4,
+      "finalMonth": 12,
+      "finalDay": 20,
+      "finalHour": 21,
+      "finalMinute": 35,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：多头方向\n提醒价格：\n47,081.20\n提醒时间：\n12月20日 21:15\n止盈目标：\n12月20日 21:17（止盈目标1达成）\n价格：47,182.30（+21.47%）\n12月20日 21:30（止盈目标2达成）\n价格：47,324.90（+51.76%）\n最高收益率：\n+63.34%\n价格：\n47,379.40\n时间：\n12月20日 21:35\n胜\nWin"
+    },
+    {
+      "id": "BTC-15",
+      "asset": "BTC",
+      "direction": "short",
+      "entryPrice": 46750.5,
+      "entryMonth": 12,
+      "entryDay": 20,
+      "entryHour": 1,
+      "entryMinute": 30,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 1,
+          "minute": 33,
+          "stage": 1,
+          "price": 46643,
+          "roiPct": 22.99
+        },
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 11,
+          "minute": 3,
+          "stage": 2,
+          "price": 46435,
+          "roiPct": 67.49
+        },
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 11,
+          "minute": 8,
+          "stage": 3,
+          "price": 46188.9,
+          "roiPct": 120.13
+        }
+      ],
+      "maxRoiPct": 142.97,
+      "finalPrice": 46082.1,
+      "finalMonth": 12,
+      "finalDay": 20,
+      "finalHour": 11,
+      "finalMinute": 8,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：空头方向\n提醒价格：\n46,750.50\n提醒时间：\n12月20日 01:30\n止盈目标：\n12月20日 01:33（止盈目标1达成）\n价格：46,643.00（+22.99%）\n12月20日 11:03（止盈目标2达成）\n价格：46,435.00（+67.49%）\n12月20日 11:08（止盈目标3达成）\n价格：46,188.90（+120.13%）\n最高收益率：\n+142.97%\n价格：\n46,082.10\n时间：\n12月20日 11:08\n胜\nWin"
+    },
+    {
+      "id": "BTC-16",
+      "asset": "BTC",
+      "direction": "long",
+      "entryPrice": 45054.4,
+      "entryMonth": 12,
+      "entryDay": 18,
+      "entryHour": 22,
+      "entryMinute": 45,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 22,
+          "minute": 46,
+          "stage": 1,
+          "price": 45158.7,
+          "roiPct": 23.15
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 22,
+          "minute": 46,
+          "stage": 2,
+          "price": 45310.2,
+          "roiPct": 56.78
+        },
+        {
+          "month": 12,
+          "day": 19,
+          "hour": 0,
+          "minute": 26,
+          "stage": 3,
+          "price": 45572.3,
+          "roiPct": 114.95
+        },
+        {
+          "month": 12,
+          "day": 19,
+          "hour": 2,
+          "minute": 31,
+          "stage": 4,
+          "price": 45961.2,
+          "roiPct": 201.27
+        },
+        {
+          "month": 12,
+          "day": 19,
+          "hour": 9,
+          "minute": 0,
+          "stage": 5,
+          "price": 46417.4,
+          "roiPct": 302.52
+        },
+        {
+          "month": 12,
+          "day": 19,
+          "hour": 9,
+          "minute": 29,
+          "stage": 6,
+          "price": 46905.5,
+          "roiPct": 410.86
+        },
+        {
+          "month": 12,
+          "day": 19,
+          "hour": 16,
+          "minute": 3,
+          "stage": 7,
+          "price": 47307.4,
+          "roiPct": 500.06
+        }
+      ],
+      "maxRoiPct": 536.29,
+      "finalPrice": 47470.6,
+      "finalMonth": 12,
+      "finalDay": 19,
+      "finalHour": 16,
+      "finalMinute": 17,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：多头方向\n提醒价格：\n45,054.40\n提醒时间：\n12月18日 22:45\n止盈目标：\n12月18日 22:46（止盈目标1达成）\n价格：45,158.70（+23.15%）\n12月18日 22:46（止盈目标2达成）\n价格：45,310.20（+56.78%）\n12月19日 00:26（止盈目标3达成）\n价格：45,572.30（+114.95%）\n12月19日 02:31（止盈目标4达成）\n价格：45,961.20（+201.27%）\n12月19日 09:00（止盈目标5达成）\n价格：46,417.40（+302.52%）\n12月19日 09:29（止盈目标6达成）\n价格：46,905.50（+410.86%）\n12月19日 16:03（止盈目标7达成）\n价格：47,307.40（+500.06%）\n最高收益率：\n+536.29%\n价格：\n47,470.60\n时间：\n12月19日 16:17\n胜\nWin"
+    },
+    {
+      "id": "BTC-17",
+      "asset": "BTC",
+      "direction": "short",
+      "entryPrice": 45446.6,
+      "entryMonth": 12,
+      "entryDay": 18,
+      "entryHour": 7,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 7,
+          "minute": 21,
+          "stage": 1,
+          "price": 45352.6,
+          "roiPct": 20.68
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 7,
+          "minute": 28,
+          "stage": 2,
+          "price": 45212.8,
+          "roiPct": 51.44
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 7,
+          "minute": 34,
+          "stage": 3,
+          "price": 44990.8,
+          "roiPct": 100.29
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 7,
+          "minute": 39,
+          "stage": 4,
+          "price": 44535.9,
+          "roiPct": 200.39
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 21,
+          "minute": 13,
+          "stage": 5,
+          "price": 44005.5,
+          "roiPct": 317.1
+        }
+      ],
+      "maxRoiPct": 366.72,
+      "finalPrice": 43780,
+      "finalMonth": 12,
+      "finalDay": 18,
+      "finalHour": 21,
+      "finalMinute": 36,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：空头方向\n提醒价格：\n45,446.60\n提醒时间：\n12月18日 07:15\n止盈目标：\n12月18日 07:21（止盈目标1达成）\n价格：45,352.60（+20.68%）\n12月18日 07:28（止盈目标2达成）\n价格：45,212.80（+51.44%）\n12月18日 07:34（止盈目标3达成）\n价格：44,990.80（+100.29%）\n12月18日 07:39（止盈目标4达成）\n价格：44,535.90（+200.39%）\n12月18日 21:13（止盈目标5达成）\n价格：44,005.50（+317.10%）\n最高收益率：\n+366.72%\n价格：\n43,780.00\n时间：\n12月18日 21:36\n胜\nWin"
+    },
+    {
+      "id": "BTC-18",
+      "asset": "BTC",
+      "direction": "long",
+      "entryPrice": 43606.4,
+      "entryMonth": 12,
+      "entryDay": 17,
+      "entryHour": 3,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 3,
+          "minute": 48,
+          "stage": 1,
+          "price": 43694.6,
+          "roiPct": 20.23
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 3,
+          "minute": 49,
+          "stage": 2,
+          "price": 43859.8,
+          "roiPct": 58.11
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 5,
+          "minute": 26,
+          "stage": 3,
+          "price": 44061.7,
+          "roiPct": 104.41
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 8,
+          "minute": 34,
+          "stage": 4,
+          "price": 44550.5,
+          "roiPct": 216.5
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 9,
+          "minute": 36,
+          "stage": 5,
+          "price": 44914.7,
+          "roiPct": 300.02
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 18,
+          "minute": 30,
+          "stage": 6,
+          "price": 45523.9,
+          "roiPct": 439.73
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 19,
+          "minute": 10,
+          "stage": 7,
+          "price": 45819,
+          "roiPct": 507.4
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 23,
+          "minute": 2,
+          "stage": 8,
+          "price": 46256.9,
+          "roiPct": 607.82
+        }
+      ],
+      "maxRoiPct": 659.72,
+      "finalPrice": 46483.2,
+      "finalMonth": 12,
+      "finalDay": 18,
+      "finalHour": 2,
+      "finalMinute": 15,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：多头方向\n提醒价格：\n43,606.40\n提醒时间：\n12月17日 03:15\n止盈目标：\n12月17日 03:48（止盈目标1达成）\n价格：43,694.60（+20.23%）\n12月17日 03:49（止盈目标2达成）\n价格：43,859.80（+58.11%）\n12月17日 05:26（止盈目标3达成）\n价格：44,061.70（+104.41%）\n12月17日 08:34（止盈目标4达成）\n价格：44,550.50（+216.50%）\n12月17日 09:36（止盈目标5达成）\n价格：44,914.70（+300.02%）\n12月17日 18:30（止盈目标6达成）\n价格：45,523.90（+439.73%）\n12月17日 19:10（止盈目标7达成）\n价格：45,819.00（+507.40%）\n12月17日 23:02（止盈目标8达成）\n价格：46,256.90（+607.82%）\n最高收益率：\n+659.72%\n价格：\n46,483.20\n时间：\n12月18日 02:15\n胜\nWin"
+    },
+    {
+      "id": "BTC-19",
+      "asset": "BTC",
+      "direction": "short",
+      "entryPrice": 45048.6,
+      "entryMonth": 12,
+      "entryDay": 15,
+      "entryHour": 23,
+      "entryMinute": 0,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 15,
+          "hour": 23,
+          "minute": 4,
+          "stage": 1,
+          "price": 44944.9,
+          "roiPct": 23.02
+        },
+        {
+          "month": 12,
+          "day": 15,
+          "hour": 23,
+          "minute": 5,
+          "stage": 2,
+          "price": 44812.1,
+          "roiPct": 52.5
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 7,
+          "minute": 19,
+          "stage": 3,
+          "price": 44469.6,
+          "roiPct": 128.53
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 8,
+          "minute": 13,
+          "stage": 4,
+          "price": 44123.9,
+          "roiPct": 205.27
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 17,
+          "minute": 18,
+          "stage": 5,
+          "price": 43522.7,
+          "roiPct": 338.72
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 23,
+          "minute": 1,
+          "stage": 6,
+          "price": 43211.3,
+          "roiPct": 407.85
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 23,
+          "minute": 39,
+          "stage": 7,
+          "price": 42793.1,
+          "roiPct": 500.68
+        }
+      ],
+      "maxRoiPct": 568.23,
+      "finalPrice": 42488.8,
+      "finalMonth": 12,
+      "finalDay": 17,
+      "finalHour": 2,
+      "finalMinute": 18,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：空头方向\n提醒价格：\n45,048.60\n提醒时间：\n12月15日 23:00\n止盈目标：\n12月15日 23:04（止盈目标1达成）\n价格：44,944.90（+23.02%）\n12月15日 23:05（止盈目标2达成）\n价格：44,812.10（+52.50%）\n12月16日 07:19（止盈目标3达成）\n价格：44,469.60（+128.53%）\n12月16日 08:13（止盈目标4达成）\n价格：44,123.90（+205.27%）\n12月16日 17:18（止盈目标5达成）\n价格：43,522.70（+338.72%）\n12月16日 23:01（止盈目标6达成）\n价格：43,211.30（+407.85%）\n12月16日 23:39（止盈目标7达成）\n价格：42,793.10（+500.68%）\n最高收益率：\n+568.23%\n价格：\n42,488.80\n时间：\n12月17日 02:18\n胜\nWin"
+    },
+    {
+      "id": "BTC-20",
+      "asset": "BTC",
+      "direction": "long",
+      "entryPrice": 44671.4,
+      "entryMonth": 12,
+      "entryDay": 15,
+      "entryHour": 17,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 15,
+          "hour": 17,
+          "minute": 32,
+          "stage": 1,
+          "price": 44765.4,
+          "roiPct": 21.04
+        },
+        {
+          "month": 12,
+          "day": 15,
+          "hour": 17,
+          "minute": 47,
+          "stage": 2,
+          "price": 44907.3,
+          "roiPct": 52.81
+        },
+        {
+          "month": 12,
+          "day": 15,
+          "hour": 18,
+          "minute": 4,
+          "stage": 3,
+          "price": 45133,
+          "roiPct": 103.33
+        },
+        {
+          "month": 12,
+          "day": 15,
+          "hour": 20,
+          "minute": 29,
+          "stage": 4,
+          "price": 45566.2,
+          "roiPct": 200.31
+        },
+        {
+          "month": 12,
+          "day": 15,
+          "hour": 20,
+          "minute": 33,
+          "stage": 5,
+          "price": 46049.5,
+          "roiPct": 308.5
+        }
+      ],
+      "maxRoiPct": 335.23,
+      "finalPrice": 46168.9,
+      "finalMonth": 12,
+      "finalDay": 15,
+      "finalHour": 20,
+      "finalMinute": 33,
+      "result": "win",
+      "rawText": "BTC\n提醒类别：多头方向\n提醒价格：\n44,671.40\n提醒时间：\n12月15日 17:15\n止盈目标：\n12月15日 17:32（止盈目标1达成）\n价格：44,765.40（+21.04%）\n12月15日 17:47（止盈目标2达成）\n价格：44,907.30（+52.81%）\n12月15日 18:04（止盈目标3达成）\n价格：45,133.00（+103.33%）\n12月15日 20:29（止盈目标4达成）\n价格：45,566.20（+200.31%）\n12月15日 20:33（止盈目标5达成）\n价格：46,049.50（+308.50%）\n最高收益率：\n+335.23%\n价格：\n46,168.90\n时间：\n12月15日 20:33\n胜\nWin\nETH\n以太坊\n现价\n1,571.26\nUSDT\n公共行情 ›\n查看AI分析实时多空趋势、当前系统持仓、获取及时开仓、止盈、平仓提醒\n\n开通会员权益\n近期交易记录\n收起"
+    },
+    {
+      "id": "ETH-21",
+      "asset": "ETH",
+      "direction": "short",
+      "entryPrice": 1571.01,
+      "entryMonth": 12,
+      "entryDay": 26,
+      "entryHour": 11,
+      "entryMinute": 0,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 26,
+          "hour": 11,
+          "minute": 11,
+          "stage": 1,
+          "price": 1567.83,
+          "roiPct": 20.24
+        },
+        {
+          "month": 12,
+          "day": 26,
+          "hour": 11,
+          "minute": 56,
+          "stage": 2,
+          "price": 1558.94,
+          "roiPct": 76.83
+        },
+        {
+          "month": 12,
+          "day": 26,
+          "hour": 12,
+          "minute": 21,
+          "stage": 3,
+          "price": 1554.3,
+          "roiPct": 106.36
+        }
+      ],
+      "maxRoiPct": 127.94,
+      "finalPrice": 1550.91,
+      "finalMonth": 12,
+      "finalDay": 26,
+      "finalHour": 12,
+      "finalMinute": 25,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：空头方向\n提醒价格：\n1,571.01\n提醒时间：\n12月26日 11:00\n止盈目标：\n12月26日 11:11（止盈目标1达成）\n价格：1,567.83（+20.24%）\n12月26日 11:56（止盈目标2达成）\n价格：1,558.94（+76.83%）\n12月26日 12:21（止盈目标3达成）\n价格：1,554.30（+106.36%）\n最高收益率：\n+127.94%\n价格：\n1,550.91\n时间：\n12月26日 12:25\n胜\nWin"
+    },
+    {
+      "id": "ETH-22",
+      "asset": "ETH",
+      "direction": "long",
+      "entryPrice": 1587.47,
+      "entryMonth": 12,
+      "entryDay": 26,
+      "entryHour": 5,
+      "entryMinute": 45,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 26,
+          "hour": 6,
+          "minute": 3,
+          "stage": 1,
+          "price": 1591.95,
+          "roiPct": 28.22
+        },
+        {
+          "month": 12,
+          "day": 26,
+          "hour": 6,
+          "minute": 3,
+          "stage": 2,
+          "price": 1598.65,
+          "roiPct": 70.43
+        }
+      ],
+      "maxRoiPct": 106.08,
+      "finalPrice": 1604.31,
+      "finalMonth": 12,
+      "finalDay": 26,
+      "finalHour": 6,
+      "finalMinute": 16,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：多头方向\n提醒价格：\n1,587.47\n提醒时间：\n12月26日 05:45\n止盈目标：\n12月26日 06:03（止盈目标1达成）\n价格：1,591.95（+28.22%）\n12月26日 06:03（止盈目标2达成）\n价格：1,598.65（+70.43%）\n最高收益率：\n+106.08%\n价格：\n1,604.31\n时间：\n12月26日 06:16\n胜\nWin"
+    },
+    {
+      "id": "ETH-23",
+      "asset": "ETH",
+      "direction": "short",
+      "entryPrice": 1588.53,
+      "entryMonth": 12,
+      "entryDay": 25,
+      "entryHour": 21,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 21,
+          "minute": 16,
+          "stage": 1,
+          "price": 1585.35,
+          "roiPct": 20.02
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 22,
+          "minute": 36,
+          "stage": 2,
+          "price": 1580.4,
+          "roiPct": 51.18
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 23,
+          "minute": 0,
+          "stage": 3,
+          "price": 1572.32,
+          "roiPct": 102.04
+        }
+      ],
+      "maxRoiPct": 166.57,
+      "finalPrice": 1562.07,
+      "finalMonth": 12,
+      "finalDay": 25,
+      "finalHour": 23,
+      "finalMinute": 45,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：空头方向\n提醒价格：\n1,588.53\n提醒时间：\n12月25日 21:15\n止盈目标：\n12月25日 21:16（止盈目标1达成）\n价格：1,585.35（+20.02%）\n12月25日 22:36（止盈目标2达成）\n价格：1,580.40（+51.18%）\n12月25日 23:00（止盈目标3达成）\n价格：1,572.32（+102.04%）\n最高收益率：\n+166.57%\n价格：\n1,562.07\n时间：\n12月25日 23:45\n胜\nWin"
+    },
+    {
+      "id": "ETH-24",
+      "asset": "ETH",
+      "direction": "long",
+      "entryPrice": 1564.95,
+      "entryMonth": 12,
+      "entryDay": 25,
+      "entryHour": 6,
+      "entryMinute": 30,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 9,
+          "minute": 52,
+          "stage": 1,
+          "price": 1568.15,
+          "roiPct": 20.45
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 13,
+          "minute": 30,
+          "stage": 2,
+          "price": 1573.04,
+          "roiPct": 51.69
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 15,
+          "minute": 51,
+          "stage": 3,
+          "price": 1580.63,
+          "roiPct": 100.19
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 17,
+          "minute": 28,
+          "stage": 4,
+          "price": 1596.27,
+          "roiPct": 200.13
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 18,
+          "minute": 30,
+          "stage": 5,
+          "price": 1612.09,
+          "roiPct": 301.22
+        }
+      ],
+      "maxRoiPct": 390.04,
+      "finalPrice": 1625.99,
+      "finalMonth": 12,
+      "finalDay": 25,
+      "finalHour": 18,
+      "finalMinute": 35,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：多头方向\n提醒价格：\n1,564.95\n提醒时间：\n12月25日 06:30\n止盈目标：\n12月25日 09:52（止盈目标1达成）\n价格：1,568.15（+20.45%）\n12月25日 13:30（止盈目标2达成）\n价格：1,573.04（+51.69%）\n12月25日 15:51（止盈目标3达成）\n价格：1,580.63（+100.19%）\n12月25日 17:28（止盈目标4达成）\n价格：1,596.27（+200.13%）\n12月25日 18:30（止盈目标5达成）\n价格：1,612.09（+301.22%）\n最高收益率：\n+390.04%\n价格：\n1,625.99\n时间：\n12月25日 18:35\n胜\nWin"
+    },
+    {
+      "id": "ETH-25",
+      "asset": "ETH",
+      "direction": "short",
+      "entryPrice": 1544.82,
+      "entryMonth": 12,
+      "entryDay": 25,
+      "entryHour": 2,
+      "entryMinute": 45,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 2,
+          "minute": 46,
+          "stage": 1,
+          "price": 1539.86,
+          "roiPct": 32.11
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 3,
+          "minute": 8,
+          "stage": 2,
+          "price": 1535.86,
+          "roiPct": 58
+        },
+        {
+          "month": 12,
+          "day": 25,
+          "hour": 4,
+          "minute": 1,
+          "stage": 3,
+          "price": 1529.18,
+          "roiPct": 101.24
+        }
+      ],
+      "maxRoiPct": 132.05,
+      "finalPrice": 1524.42,
+      "finalMonth": 12,
+      "finalDay": 25,
+      "finalHour": 4,
+      "finalMinute": 1,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：空头方向\n提醒价格：\n1,544.82\n提醒时间：\n12月25日 02:45\n止盈目标：\n12月25日 02:46（止盈目标1达成）\n价格：1,539.86（+32.11%）\n12月25日 03:08（止盈目标2达成）\n价格：1,535.86（+58.00%）\n12月25日 04:01（止盈目标3达成）\n价格：1,529.18（+101.24%）\n最高收益率：\n+132.05%\n价格：\n1,524.42\n时间：\n12月25日 04:01\n胜\nWin"
+    },
+    {
+      "id": "ETH-26",
+      "asset": "ETH",
+      "direction": "long",
+      "entryPrice": 1522.53,
+      "entryMonth": 12,
+      "entryDay": 24,
+      "entryHour": 4,
+      "entryMinute": 45,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 4,
+          "minute": 47,
+          "stage": 1,
+          "price": 1525.69,
+          "roiPct": 20.75
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 6,
+          "minute": 4,
+          "stage": 2,
+          "price": 1531.04,
+          "roiPct": 55.89
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 6,
+          "minute": 11,
+          "stage": 3,
+          "price": 1538.32,
+          "roiPct": 103.71
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 15,
+          "minute": 37,
+          "stage": 4,
+          "price": 1554.06,
+          "roiPct": 207.09
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 16,
+          "minute": 34,
+          "stage": 5,
+          "price": 1568.23,
+          "roiPct": 300.16
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 23,
+          "minute": 3,
+          "stage": 6,
+          "price": 1584.12,
+          "roiPct": 404.52
+        },
+        {
+          "month": 12,
+          "day": 24,
+          "hour": 23,
+          "minute": 12,
+          "stage": 7,
+          "price": 1599.09,
+          "roiPct": 502.85
+        }
+      ],
+      "maxRoiPct": 536.48,
+      "finalPrice": 1604.21,
+      "finalMonth": 12,
+      "finalDay": 24,
+      "finalHour": 23,
+      "finalMinute": 12,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：多头方向\n提醒价格：\n1,522.53\n提醒时间：\n12月24日 04:45\n止盈目标：\n12月24日 04:47（止盈目标1达成）\n价格：1,525.69（+20.75%）\n12月24日 06:04（止盈目标2达成）\n价格：1,531.04（+55.89%）\n12月24日 06:11（止盈目标3达成）\n价格：1,538.32（+103.71%）\n12月24日 15:37（止盈目标4达成）\n价格：1,554.06（+207.09%）\n12月24日 16:34（止盈目标5达成）\n价格：1,568.23（+300.16%）\n12月24日 23:03（止盈目标6达成）\n价格：1,584.12（+404.52%）\n12月24日 23:12（止盈目标7达成）\n价格：1,599.09（+502.85%）\n最高收益率：\n+536.48%\n价格：\n1,604.21\n时间：\n12月24日 23:12\n胜\nWin"
+    },
+    {
+      "id": "ETH-27",
+      "asset": "ETH",
+      "direction": "short",
+      "entryPrice": 1524.05,
+      "entryMonth": 12,
+      "entryDay": 23,
+      "entryHour": 9,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 9,
+          "minute": 35,
+          "stage": 1,
+          "price": 1520.8,
+          "roiPct": 21.32
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 10,
+          "minute": 4,
+          "stage": 2,
+          "price": 1514.3,
+          "roiPct": 63.97
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 10,
+          "minute": 5,
+          "stage": 3,
+          "price": 1507.22,
+          "roiPct": 110.43
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 22,
+          "minute": 33,
+          "stage": 4,
+          "price": 1493.43,
+          "roiPct": 200.91
+        }
+      ],
+      "maxRoiPct": 281.75,
+      "finalPrice": 1481.11,
+      "finalMonth": 12,
+      "finalDay": 23,
+      "finalHour": 23,
+      "finalMinute": 19,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：空头方向\n提醒价格：\n1,524.05\n提醒时间：\n12月23日 09:15\n止盈目标：\n12月23日 09:35（止盈目标1达成）\n价格：1,520.80（+21.32%）\n12月23日 10:04（止盈目标2达成）\n价格：1,514.30（+63.97%）\n12月23日 10:05（止盈目标3达成）\n价格：1,507.22（+110.43%）\n12月23日 22:33（止盈目标4达成）\n价格：1,493.43（+200.91%）\n最高收益率：\n+281.75%\n价格：\n1,481.11\n时间：\n12月23日 23:19\n胜\nWin"
+    },
+    {
+      "id": "ETH-28",
+      "asset": "ETH",
+      "direction": "long",
+      "entryPrice": 1474.63,
+      "entryMonth": 12,
+      "entryDay": 22,
+      "entryHour": 17,
+      "entryMinute": 0,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 17,
+          "minute": 15,
+          "stage": 1,
+          "price": 1477.81,
+          "roiPct": 21.56
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 3,
+          "minute": 53,
+          "stage": 2,
+          "price": 1482.31,
+          "roiPct": 52.08
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 4,
+          "minute": 25,
+          "stage": 3,
+          "price": 1490.65,
+          "roiPct": 108.64
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 4,
+          "minute": 28,
+          "stage": 4,
+          "price": 1505.06,
+          "roiPct": 206.36
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 4,
+          "minute": 41,
+          "stage": 5,
+          "price": 1520.46,
+          "roiPct": 310.79
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 5,
+          "minute": 12,
+          "stage": 6,
+          "price": 1533.64,
+          "roiPct": 400.17
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 5,
+          "minute": 51,
+          "stage": 7,
+          "price": 1550.66,
+          "roiPct": 515.59
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 6,
+          "minute": 4,
+          "stage": 8,
+          "price": 1563.42,
+          "roiPct": 602.12
+        },
+        {
+          "month": 12,
+          "day": 23,
+          "hour": 6,
+          "minute": 23,
+          "stage": 9,
+          "price": 1578.3,
+          "roiPct": 703.02
+        }
+      ],
+      "maxRoiPct": 743.58,
+      "finalPrice": 1584.28,
+      "finalMonth": 12,
+      "finalDay": 23,
+      "finalHour": 6,
+      "finalMinute": 23,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：多头方向\n提醒价格：\n1,474.63\n提醒时间：\n12月22日 17:00\n止盈目标：\n12月22日 17:15（止盈目标1达成）\n价格：1,477.81（+21.56%）\n12月23日 03:53（止盈目标2达成）\n价格：1,482.31（+52.08%）\n12月23日 04:25（止盈目标3达成）\n价格：1,490.65（+108.64%）\n12月23日 04:28（止盈目标4达成）\n价格：1,505.06（+206.36%）\n12月23日 04:41（止盈目标5达成）\n价格：1,520.46（+310.79%）\n12月23日 05:12（止盈目标6达成）\n价格：1,533.64（+400.17%）\n12月23日 05:51（止盈目标7达成）\n价格：1,550.66（+515.59%）\n12月23日 06:04（止盈目标8达成）\n价格：1,563.42（+602.12%）\n12月23日 06:23（止盈目标9达成）\n价格：1,578.30（+703.02%）\n最高收益率：\n+743.58%\n价格：\n1,584.28\n时间：\n12月23日 06:23\n胜\nWin"
+    },
+    {
+      "id": "ETH-29",
+      "asset": "ETH",
+      "direction": "short",
+      "entryPrice": 1468.59,
+      "entryMonth": 12,
+      "entryDay": 22,
+      "entryHour": 13,
+      "entryMinute": 30,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 13,
+          "minute": 31,
+          "stage": 1,
+          "price": 1464.98,
+          "roiPct": 24.58
+        },
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 13,
+          "minute": 36,
+          "stage": 2,
+          "price": 1459.54,
+          "roiPct": 61.62
+        },
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 14,
+          "minute": 41,
+          "stage": 3,
+          "price": 1451.76,
+          "roiPct": 114.6
+        }
+      ],
+      "maxRoiPct": 159.95,
+      "finalPrice": 1445.1,
+      "finalMonth": 12,
+      "finalDay": 22,
+      "finalHour": 15,
+      "finalMinute": 4,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：空头方向\n提醒价格：\n1,468.59\n提醒时间：\n12月22日 13:30\n止盈目标：\n12月22日 13:31（止盈目标1达成）\n价格：1,464.98（+24.58%）\n12月22日 13:36（止盈目标2达成）\n价格：1,459.54（+61.62%）\n12月22日 14:41（止盈目标3达成）\n价格：1,451.76（+114.60%）\n最高收益率：\n+159.95%\n价格：\n1,445.10\n时间：\n12月22日 15:04\n胜\nWin"
+    },
+    {
+      "id": "ETH-30",
+      "asset": "ETH",
+      "direction": "long",
+      "entryPrice": 1486.7,
+      "entryMonth": 12,
+      "entryDay": 22,
+      "entryHour": 6,
+      "entryMinute": 45,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 9,
+          "minute": 53,
+          "stage": 1,
+          "price": 1489.75,
+          "roiPct": 20.52
+        },
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 10,
+          "minute": 25,
+          "stage": 2,
+          "price": 1495.41,
+          "roiPct": 58.59
+        },
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 10,
+          "minute": 33,
+          "stage": 3,
+          "price": 1503.78,
+          "roiPct": 114.89
+        }
+      ],
+      "maxRoiPct": 183.29,
+      "finalPrice": 1513.95,
+      "finalMonth": 12,
+      "finalDay": 22,
+      "finalHour": 11,
+      "finalMinute": 13,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：多头方向\n提醒价格：\n1,486.70\n提醒时间：\n12月22日 06:45\n止盈目标：\n12月22日 09:53（止盈目标1达成）\n价格：1,489.75（+20.52%）\n12月22日 10:25（止盈目标2达成）\n价格：1,495.41（+58.59%）\n12月22日 10:33（止盈目标3达成）\n价格：1,503.78（+114.89%）\n最高收益率：\n+183.29%\n价格：\n1,513.95\n时间：\n12月22日 11:13\n胜\nWin"
+    },
+    {
+      "id": "ETH-31",
+      "asset": "ETH",
+      "direction": "short",
+      "entryPrice": 1538.75,
+      "entryMonth": 12,
+      "entryDay": 20,
+      "entryHour": 22,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 22,
+          "minute": 30,
+          "stage": 1,
+          "price": 1529.07,
+          "roiPct": 62.91
+        },
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 22,
+          "minute": 52,
+          "stage": 2,
+          "price": 1523,
+          "roiPct": 102.36
+        },
+        {
+          "month": 12,
+          "day": 21,
+          "hour": 10,
+          "minute": 36,
+          "stage": 3,
+          "price": 1507.67,
+          "roiPct": 201.98
+        },
+        {
+          "month": 12,
+          "day": 21,
+          "hour": 16,
+          "minute": 59,
+          "stage": 4,
+          "price": 1489.9,
+          "roiPct": 317.47
+        },
+        {
+          "month": 12,
+          "day": 21,
+          "hour": 22,
+          "minute": 30,
+          "stage": 5,
+          "price": 1474.86,
+          "roiPct": 415.21
+        },
+        {
+          "month": 12,
+          "day": 22,
+          "hour": 4,
+          "minute": 27,
+          "stage": 6,
+          "price": 1461.75,
+          "roiPct": 500.41
+        }
+      ],
+      "maxRoiPct": 536.67,
+      "finalPrice": 1456.17,
+      "finalMonth": 12,
+      "finalDay": 22,
+      "finalHour": 4,
+      "finalMinute": 27,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：空头方向\n提醒价格：\n1,538.75\n提醒时间：\n12月20日 22:15\n止盈目标：\n12月20日 22:30（止盈目标1达成）\n价格：1,529.07（+62.91%）\n12月20日 22:52（止盈目标2达成）\n价格：1,523.00（+102.36%）\n12月21日 10:36（止盈目标3达成）\n价格：1,507.67（+201.98%）\n12月21日 16:59（止盈目标4达成）\n价格：1,489.90（+317.47%）\n12月21日 22:30（止盈目标5达成）\n价格：1,474.86（+415.21%）\n12月22日 04:27（止盈目标6达成）\n价格：1,461.75（+500.41%）\n最高收益率：\n+536.67%\n价格：\n1,456.17\n时间：\n12月22日 04:27\n胜\nWin"
+    },
+    {
+      "id": "ETH-32",
+      "asset": "ETH",
+      "direction": "long",
+      "entryPrice": 1567.12,
+      "entryMonth": 12,
+      "entryDay": 20,
+      "entryHour": 21,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 21,
+          "minute": 26,
+          "stage": 1,
+          "price": 1570.71,
+          "roiPct": 22.91
+        }
+      ],
+      "maxRoiPct": 41.35,
+      "finalPrice": 1573.6,
+      "finalMonth": 12,
+      "finalDay": 20,
+      "finalHour": 21,
+      "finalMinute": 35,
+      "result": "lose",
+      "rawText": "ETH\n提醒类别：多头方向\n提醒价格：\n1,567.12\n提醒时间：\n12月20日 21:15\n止盈目标：\n12月20日 21:26（止盈目标1达成）\n价格：1,570.71（+22.91%）\n最高收益率：\n+41.35%\n价格：\n1,573.60\n时间：\n12月20日 21:35\n负\nLose"
+    },
+    {
+      "id": "ETH-33",
+      "asset": "ETH",
+      "direction": "short",
+      "entryPrice": 1540.61,
+      "entryMonth": 12,
+      "entryDay": 20,
+      "entryHour": 11,
+      "entryMinute": 15,
+      "takeProfits": [],
+      "maxRoiPct": 16.68,
+      "finalPrice": 1538.04,
+      "finalMonth": 12,
+      "finalDay": 20,
+      "finalHour": 11,
+      "finalMinute": 20,
+      "result": "lose",
+      "rawText": "ETH\n提醒类别：空头方向\n提醒价格：\n1,540.61\n提醒时间：\n12月20日 11:15\n止盈目标：\n暂无止盈目标记录\n\n最高收益率：\n+16.68%\n价格：\n1,538.04\n时间：\n12月20日 11:20\n负\nLose"
+    },
+    {
+      "id": "ETH-34",
+      "asset": "ETH",
+      "direction": "long",
+      "entryPrice": 1564.76,
+      "entryMonth": 12,
+      "entryDay": 20,
+      "entryHour": 7,
+      "entryMinute": 45,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 9,
+          "minute": 35,
+          "stage": 1,
+          "price": 1569.13,
+          "roiPct": 27.93
+        }
+      ],
+      "maxRoiPct": 31.25,
+      "finalPrice": 1569.65,
+      "finalMonth": 12,
+      "finalDay": 20,
+      "finalHour": 9,
+      "finalMinute": 35,
+      "result": "lose",
+      "rawText": "ETH\n提醒类别：多头方向\n提醒价格：\n1,564.76\n提醒时间：\n12月20日 07:45\n止盈目标：\n12月20日 09:35（止盈目标1达成）\n价格：1,569.13（+27.93%）\n最高收益率：\n+31.25%\n价格：\n1,569.65\n时间：\n12月20日 09:35\n负\nLose"
+    },
+    {
+      "id": "ETH-35",
+      "asset": "ETH",
+      "direction": "short",
+      "entryPrice": 1537.75,
+      "entryMonth": 12,
+      "entryDay": 20,
+      "entryHour": 1,
+      "entryMinute": 30,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 20,
+          "hour": 1,
+          "minute": 33,
+          "stage": 1,
+          "price": 1533.11,
+          "roiPct": 30.17
+        }
+      ],
+      "maxRoiPct": 50.27,
+      "finalPrice": 1530.02,
+      "finalMonth": 12,
+      "finalDay": 20,
+      "finalHour": 1,
+      "finalMinute": 30,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：空头方向\n提醒价格：\n1,537.75\n提醒时间：\n12月20日 01:30\n止盈目标：\n12月20日 01:33（止盈目标1达成）\n价格：1,533.11（+30.17%）\n最高收益率：\n+50.27%\n价格：\n1,530.02\n时间：\n12月20日 01:30\n胜\nWin"
+    },
+    {
+      "id": "ETH-36",
+      "asset": "ETH",
+      "direction": "long",
+      "entryPrice": 1468.02,
+      "entryMonth": 12,
+      "entryDay": 18,
+      "entryHour": 22,
+      "entryMinute": 45,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 22,
+          "minute": 46,
+          "stage": 1,
+          "price": 1471.63,
+          "roiPct": 24.59
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 22,
+          "minute": 46,
+          "stage": 2,
+          "price": 1477.91,
+          "roiPct": 67.37
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 22,
+          "minute": 47,
+          "stage": 3,
+          "price": 1484.92,
+          "roiPct": 115.12
+        },
+        {
+          "month": 12,
+          "day": 19,
+          "hour": 0,
+          "minute": 0,
+          "stage": 4,
+          "price": 1497.83,
+          "roiPct": 203.06
+        },
+        {
+          "month": 12,
+          "day": 19,
+          "hour": 5,
+          "minute": 54,
+          "stage": 5,
+          "price": 1530.91,
+          "roiPct": 428.4
+        },
+        {
+          "month": 12,
+          "day": 19,
+          "hour": 8,
+          "minute": 34,
+          "stage": 6,
+          "price": 1557.08,
+          "roiPct": 606.67
+        },
+        {
+          "month": 12,
+          "day": 19,
+          "hour": 9,
+          "minute": 40,
+          "stage": 7,
+          "price": 1570.99,
+          "roiPct": 701.42
+        },
+        {
+          "month": 12,
+          "day": 19,
+          "hour": 16,
+          "minute": 16,
+          "stage": 8,
+          "price": 1585.47,
+          "roiPct": 800.06
+        }
+      ],
+      "maxRoiPct": 830.85,
+      "finalPrice": 1589.99,
+      "finalMonth": 12,
+      "finalDay": 19,
+      "finalHour": 16,
+      "finalMinute": 17,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：多头方向\n提醒价格：\n1,468.02\n提醒时间：\n12月18日 22:45\n止盈目标：\n12月18日 22:46（止盈目标1达成）\n价格：1,471.63（+24.59%）\n12月18日 22:46（止盈目标2达成）\n价格：1,477.91（+67.37%）\n12月18日 22:47（止盈目标3达成）\n价格：1,484.92（+115.12%）\n12月19日 00:00（止盈目标4达成）\n价格：1,497.83（+203.06%）\n12月19日 05:54（止盈目标5达成）\n价格：1,530.91（+428.40%）\n12月19日 08:34（止盈目标6达成）\n价格：1,557.08（+606.67%）\n12月19日 09:40（止盈目标7达成）\n价格：1,570.99（+701.42%）\n12月19日 16:16（止盈目标8达成）\n价格：1,585.47（+800.06%）\n最高收益率：\n+830.85%\n价格：\n1,589.99\n时间：\n12月19日 16:17\n胜\nWin"
+    },
+    {
+      "id": "ETH-37",
+      "asset": "ETH",
+      "direction": "short",
+      "entryPrice": 1463.67,
+      "entryMonth": 12,
+      "entryDay": 18,
+      "entryHour": 7,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 7,
+          "minute": 18,
+          "stage": 1,
+          "price": 1460.41,
+          "roiPct": 22.27
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 7,
+          "minute": 22,
+          "stage": 2,
+          "price": 1456.29,
+          "roiPct": 50.42
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 7,
+          "minute": 30,
+          "stage": 3,
+          "price": 1448.32,
+          "roiPct": 104.87
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 7,
+          "minute": 39,
+          "stage": 4,
+          "price": 1432.64,
+          "roiPct": 212
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 10,
+          "minute": 42,
+          "stage": 5,
+          "price": 1418.91,
+          "roiPct": 305.81
+        }
+      ],
+      "maxRoiPct": 337.44,
+      "finalPrice": 1414.28,
+      "finalMonth": 12,
+      "finalDay": 18,
+      "finalHour": 10,
+      "finalMinute": 43,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：空头方向\n提醒价格：\n1,463.67\n提醒时间：\n12月18日 07:15\n止盈目标：\n12月18日 07:18（止盈目标1达成）\n价格：1,460.41（+22.27%）\n12月18日 07:22（止盈目标2达成）\n价格：1,456.29（+50.42%）\n12月18日 07:30（止盈目标3达成）\n价格：1,448.32（+104.87%）\n12月18日 07:39（止盈目标4达成）\n价格：1,432.64（+212.00%）\n12月18日 10:42（止盈目标5达成）\n价格：1,418.91（+305.81%）\n最高收益率：\n+337.44%\n价格：\n1,414.28\n时间：\n12月18日 10:43\n胜\nWin"
+    },
+    {
+      "id": "ETH-38",
+      "asset": "ETH",
+      "direction": "long",
+      "entryPrice": 1345.62,
+      "entryMonth": 12,
+      "entryDay": 17,
+      "entryHour": 3,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 3,
+          "minute": 48,
+          "stage": 1,
+          "price": 1349.11,
+          "roiPct": 25.94
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 3,
+          "minute": 49,
+          "stage": 2,
+          "price": 1353.05,
+          "roiPct": 55.22
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 6,
+          "minute": 32,
+          "stage": 3,
+          "price": 1360.94,
+          "roiPct": 113.85
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 8,
+          "minute": 34,
+          "stage": 4,
+          "price": 1374.64,
+          "roiPct": 215.66
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 9,
+          "minute": 36,
+          "stage": 5,
+          "price": 1386.61,
+          "roiPct": 304.62
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 11,
+          "minute": 43,
+          "stage": 6,
+          "price": 1399.72,
+          "roiPct": 402.05
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 17,
+          "minute": 26,
+          "stage": 7,
+          "price": 1413.56,
+          "roiPct": 504.9
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 18,
+          "minute": 34,
+          "stage": 8,
+          "price": 1426.38,
+          "roiPct": 600.17
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 19,
+          "minute": 20,
+          "stage": 9,
+          "price": 1440.71,
+          "roiPct": 706.66
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 22,
+          "minute": 53,
+          "stage": 10,
+          "price": 1453.27,
+          "roiPct": 800
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 22,
+          "minute": 54,
+          "stage": 11,
+          "price": 1468.35,
+          "roiPct": 912.07
+        },
+        {
+          "month": 12,
+          "day": 17,
+          "hour": 22,
+          "minute": 54,
+          "stage": 12,
+          "price": 1490.69,
+          "roiPct": 1078.09
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 1,
+          "minute": 5,
+          "stage": 13,
+          "price": 1494.21,
+          "roiPct": 1104.25
+        },
+        {
+          "month": 12,
+          "day": 18,
+          "hour": 1,
+          "minute": 8,
+          "stage": 14,
+          "price": 1507.88,
+          "roiPct": 1205.84
+        }
+      ],
+      "maxRoiPct": 1210.3,
+      "finalPrice": 1508.48,
+      "finalMonth": 12,
+      "finalDay": 18,
+      "finalHour": 1,
+      "finalMinute": 8,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：多头方向\n提醒价格：\n1,345.62\n提醒时间：\n12月17日 03:15\n止盈目标：\n12月17日 03:48（止盈目标1达成）\n价格：1,349.11（+25.94%）\n12月17日 03:49（止盈目标2达成）\n价格：1,353.05（+55.22%）\n12月17日 06:32（止盈目标3达成）\n价格：1,360.94（+113.85%）\n12月17日 08:34（止盈目标4达成）\n价格：1,374.64（+215.66%）\n12月17日 09:36（止盈目标5达成）\n价格：1,386.61（+304.62%）\n12月17日 11:43（止盈目标6达成）\n价格：1,399.72（+402.05%）\n12月17日 17:26（止盈目标7达成）\n价格：1,413.56（+504.90%）\n12月17日 18:34（止盈目标8达成）\n价格：1,426.38（+600.17%）\n12月17日 19:20（止盈目标9达成）\n价格：1,440.71（+706.66%）\n12月17日 22:53（止盈目标10达成）\n价格：1,453.27（+800.00%）\n12月17日 22:54（止盈目标11达成）\n价格：1,468.35（+912.07%）\n12月17日 22:54（止盈目标12达成）\n价格：1,490.69（+1078.09%）\n12月18日 01:05（止盈目标13达成）\n价格：1,494.21（+1104.25%）\n12月18日 01:08（止盈目标14达成）\n价格：1,507.88（+1205.84%）\n最高收益率：\n+1210.30%\n价格：\n1,508.48\n时间：\n12月18日 01:08\n胜\nWin"
+    },
+    {
+      "id": "ETH-39",
+      "asset": "ETH",
+      "direction": "short",
+      "entryPrice": 1386.63,
+      "entryMonth": 12,
+      "entryDay": 16,
+      "entryHour": 15,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 16,
+          "minute": 31,
+          "stage": 1,
+          "price": 1383.82,
+          "roiPct": 20.26
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 16,
+          "minute": 58,
+          "stage": 2,
+          "price": 1378.45,
+          "roiPct": 58.99
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 17,
+          "minute": 17,
+          "stage": 3,
+          "price": 1370.98,
+          "roiPct": 112.86
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 17,
+          "minute": 18,
+          "stage": 4,
+          "price": 1356.5,
+          "roiPct": 217.29
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 22,
+          "minute": 22,
+          "stage": 5,
+          "price": 1344.9,
+          "roiPct": 300.95
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 23,
+          "minute": 0,
+          "stage": 6,
+          "price": 1329.53,
+          "roiPct": 411.79
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 23,
+          "minute": 26,
+          "stage": 7,
+          "price": 1317.18,
+          "roiPct": 500.85
+        }
+      ],
+      "maxRoiPct": 597.85,
+      "finalPrice": 1303.73,
+      "finalMonth": 12,
+      "finalDay": 17,
+      "finalHour": 0,
+      "finalMinute": 35,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：空头方向\n提醒价格：\n1,386.63\n提醒时间：\n12月16日 15:15\n止盈目标：\n12月16日 16:31（止盈目标1达成）\n价格：1,383.82（+20.26%）\n12月16日 16:58（止盈目标2达成）\n价格：1,378.45（+58.99%）\n12月16日 17:17（止盈目标3达成）\n价格：1,370.98（+112.86%）\n12月16日 17:18（止盈目标4达成）\n价格：1,356.50（+217.29%）\n12月16日 22:22（止盈目标5达成）\n价格：1,344.90（+300.95%）\n12月16日 23:00（止盈目标6达成）\n价格：1,329.53（+411.79%）\n12月16日 23:26（止盈目标7达成）\n价格：1,317.18（+500.85%）\n最高收益率：\n+597.85%\n价格：\n1,303.73\n时间：\n12月17日 00:35\n胜\nWin"
+    },
+    {
+      "id": "ETH-40",
+      "asset": "ETH",
+      "direction": "long",
+      "entryPrice": 1405.97,
+      "entryMonth": 12,
+      "entryDay": 16,
+      "entryHour": 12,
+      "entryMinute": 15,
+      "takeProfits": [
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 12,
+          "minute": 16,
+          "stage": 1,
+          "price": 1409.04,
+          "roiPct": 21.84
+        },
+        {
+          "month": 12,
+          "day": 16,
+          "hour": 13,
+          "minute": 2,
+          "stage": 2,
+          "price": 1413.8,
+          "roiPct": 55.69
+        }
+      ],
+      "maxRoiPct": 64.01,
+      "finalPrice": 1414.97,
+      "finalMonth": 12,
+      "finalDay": 16,
+      "finalHour": 13,
+      "finalMinute": 2,
+      "result": "win",
+      "rawText": "ETH\n提醒类别：多头方向\n提醒价格：\n1,405.97\n提醒时间：\n12月16日 12:15\n止盈目标：\n12月16日 12:16（止盈目标1达成）\n价格：1,409.04（+21.84%）\n12月16日 13:02（止盈目标2达成）\n价格：1,413.80（+55.69%）\n最高收益率：\n+64.01%\n价格：\n1,414.97\n时间：\n12月16日 13:02\n胜\nWin"
+    }
+  ]
+}
