@@ -134,7 +134,7 @@ async function processOpenTrade(trade,signal){
  await logEvent(trade,type,price,qty,gross,fee,0,{reason,stop_price:stop||null},reason);
  const patch={remaining_quantity:0,realized_pnl_usd:newRealized,fees_usd:Number(trade.fees_usd||0)+fee,net_pnl_usd:newRealized,gross_pnl_usd:newRealized+Number(trade.fees_usd||0)+fee,status:'closed',closed_at:iso(),exit_price:price,exit_reason:reason,roi_on_margin_pct:newRealized/Number(trade.margin_usd)*100,last_event_at:iso(),updated_at:iso()};
  await db('strategy_trades','trade_key=eq.'+encodeURIComponent(trade.trade_key),{method:'PATCH',body:patch,prefer:'return=minimal'});
- await insertAlert({alert_key:key('alert',trade.trade_key,reason),trade_id:trade.id,symbol:trade.symbol,direction:trade.direction,alert_type:type,title:(type==='stop_loss'?'结构止损 ':'趋势平仓 ')+trade.symbol,detail:'原因 '+reason+'；本次模拟净盈亏 '+(net>=0?'+':'')+net.toFixed(2)+' USDT',price,occurred_at:iso(),metadata:{trade_key:trade.trade_key,stop_price:stop||null}});
+ await insertAlert({alert_key:key('alert',trade.trade_key,reason),trade_id:trade.id,symbol:trade.symbol,direction:trade.direction,alert_type:type==='stop_loss'?'stop_loss':'close',title:(reason==='left_no_trend_breakeven'?'左侧保本退出 ':type==='stop_loss'?'结构止损 ':'趋势平仓 ')+trade.symbol,detail:'原因 '+reason+'；本次模拟净盈亏 '+(net>=0?'+':'')+net.toFixed(2)+' USDT',price,occurred_at:iso(),metadata:{trade_key:trade.trade_key,stop_price:stop||null}});
  return {type,reason,fullyClosed:true,remaining:0};
 }
 
