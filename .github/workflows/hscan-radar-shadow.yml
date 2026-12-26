@@ -1,14 +1,17 @@
-name: HScan full-market radar shadow
+name: HScan BTC ETH WLD radar shadow
 on:
   push:
     branches: [main]
+    paths:
+      - 'scripts/run-hscan-radar-shadow.mjs'
+      - '.github/workflows/hscan-radar-shadow.yml'
   workflow_dispatch:
   schedule:
     - cron: '*/5 * * * *'
 permissions:
   contents: read
 concurrency:
-  group: hscan-full-market-radar-shadow
+  group: hscan-btc-eth-wld-radar-shadow
   cancel-in-progress: true
 jobs:
   radar:
@@ -19,17 +22,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Test radar scoring and lifecycle
+      - name: Test fixed BTC ETH WLD universe
         run: HSCAN_RADAR_TEST=1 node scripts/run-hscan-radar-shadow.mjs
       - name: Check radar syntax
         run: node --check scripts/run-hscan-radar-shadow.mjs
-      - name: Scan full USDT perpetual universe and update shadow radar
+      - name: Scan BTC ETH WLD USDT perpetuals only
         if: github.ref == 'refs/heads/main'
         run: node scripts/run-hscan-radar-shadow.mjs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          HSCAN_MIN_TURNOVER_USD: '5000000'
-          HSCAN_MAX_SCAN: '100'
-          HSCAN_ENRICH_LIMIT: '35'
+          HSCAN_MIN_TURNOVER_USD: '0'
+          HSCAN_MAX_SCAN: '3'
+          HSCAN_ENRICH_LIMIT: '3'
           HSCAN_CONCURRENCY: '1'
