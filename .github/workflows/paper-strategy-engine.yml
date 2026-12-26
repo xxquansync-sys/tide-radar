@@ -2,6 +2,8 @@ name: Paper strategy live engine
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
 
 permissions:
   contents: read
