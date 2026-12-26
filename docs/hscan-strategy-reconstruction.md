@@ -1,63 +1,119 @@
-# HScan-style BTC/ETH signal reconstruction for TIDELINE
+# HScan strategy reconstruction — evidence-based status
 
 ## Product boundary
-This is a paper-signal and paper-trade tracker. It never submits exchange orders and never requires private exchange credentials. The configured universe is BTC-USDT-SWAP, ETH-USDT-SWAP, and WLD-USDT-SWAP. Leverage is fixed at 100x for the paper PnL calculation.
+TIDELINE is a paper-signal / paper-trade research system. It never submits exchange orders and does not use private exchange credentials.
 
-## What is publicly documented by HunterScan
-The public HunterScan product material describes:
-- a market-wide radar scan advertised at 5-second intervals;
-- separate long and short radar pools;
-- price, open interest, turnover/volume, funding rate, long/short ratio, spot flows, and derivatives flows as confirmation dimensions;
-- long radar candidates based on price, OI, turnover, and volatility structure;
-- short radar candidates based on fading attention/heat, falling out of the heat ranking, and continued downside;
-- wave/round tracking and historical archive comparison;
-- staged TP events and open/TP/close notifications in the BTC/ETH quantitative-alert area.
+## What is publicly documented about HunterScan
+Public HunterScan material describes a market-wide radar, separate long/short pools, AI capital validation and historical wave/round analysis. Publicly named market dimensions include price, open interest (OI), turnover/volume, funding, long/short account ratio, spot flow and derivatives flow.
 
-The public material does not publish the production thresholds, feature weights, exact wave segmentation, entry confirmation timing, stop logic, TP ladder formula, or win/loss classification formula. These are proprietary/undocumented and cannot be claimed as exact from the public page alone.
+Public pages do not publish the production thresholds, feature weights, exact wave segmentation, entry confirmation formula, stop/invalidation rules, partial-close quantities or final exit logic. This work is therefore an evidence-based reconstruction, not a source-code clone.
 
-## Reconstruction inputs
-The user's supplied archives are the calibration set:
-- 159 closed BTC/ETH examples with direction, entry, exit, exit label, ROI, time and PnL.
-- 40 recent BTC/ETH radar alerts with alert price/time, TP milestones, maximum ROI and Win/Lose outcome.
+## Data actually available in the current Library
+The only currently retrievable HScan raw export is `粘贴的文本 (1).txt`, normalized into `data/hscan-alert-replay-2026-12.json`:
+- 40 recent BTC/ETH alerts: 36 Win, 4 Lose.
+- 170 recorded TP milestone events across those alerts.
+- The highest observed milestone is TP14.
+- Each alert includes direction, displayed entry price/time, recorded TP milestone time/price, maximum ROI price/time and Win/Lose label.
 
-The 159 closed examples are outcome labels, not raw market feature snapshots. The 40 radar examples are a small, selected recent sample. Neither alone identifies the original scoring function. Avoid fitting only to the winning examples or using future prices to create entry features.
+A separate 159-row closed-trade archive was referred to in earlier discussions, but its raw file and row-level contents are not present in the currently accessible Library or repository. The earlier claim that it had been recovered as a file is not verifiable. Do not build stop/exit logic from an unavailable archive or from invented aggregates.
 
-## Empirical findings from the supplied archives
+## Historical replay
+The replay is implemented in `scripts/replay-hscan-history.mjs` and executed by `.github/workflows/hscan-history-replay.yml`.
 
-A deterministic parse of the supplied 159-row closed-trade table and the 39 recent BTC/ETH alert records that expose a complete final outcome produced these observations:
+### Time alignment
+- Empirical best fit: displayed timestamps interpreted as UTC+8, then converted to UTC.
+- 40/40 alerts matched a corresponding OKX 5-minute candle.
+- Median absolute close-price error: 0.1213%.
+- 37/40 entry prices fell inside the matched candle's high/low range.
+- UTC+8 is a price-fit hypothesis, not definitive proof of the source application's timezone. Runtime and database timestamps remain UTC.
 
-- The 159 closed trades use a 20x ROI label in the source table. Entry timestamps fall on 15-minute boundaries. Their take-profit exits have a median underlying price move of about +1.21%; stop-loss exits have a median adverse underlying move of about -1.26%. These are descriptive statistics for the historical 20x sample, not safe 100x stop distances.
-- The recent alert sample's staged TP milestones cluster around margin ROI thresholds of +20%, +50%, +100%, +200%, +300%, +400%, +500%, and +600% (and higher for extended runs). Observed median milestones were approximately +22.9%, +55.2%, +107.2%, +203.1%, +302.6%, +409.1%, +503.8%, and +607.0%.
-- Among 39 records with a parseable final result, all 33 Win labels had maximum ROI at or above +50.27%, while all 6 Lose labels had maximum ROI at or below +41.35%. This strongly suggests that reaching the second TP tier near +50% is a key Win/Lose classification threshold. It is an inference from a small, selected sample, not a published HScan rule.
-- The observed 100x ROI milestones translate approximately to underlying price moves of +0.20%, +0.50%, +1%, +2%, +3%, +4%, +5%, and +6%, direction-adjusted. Exact fills, fees and price precision explain some dispersion.
-- The 159 historical trades' realized ROI divided by underlying price movement has a median near 19.4, with a broad range. Therefore the source's "20x" label is approximate and should not be used as a hard-coded PnL conversion without modeling its margin/fee assumptions.
+### Historical inputs recovered per asset
+For BTC and ETH, OKX public historical APIs returned:
+- 16,700 one-minute candles;
+- 3,400 five-minute candles;
+- 1,169/1,170 fifteen-minute candles;
+- 293 hourly candles;
+- 304 hourly OI observations;
+- 304 hourly long/short account-ratio observations;
+- 304 hourly spot taker buy/sell observations;
+- 304 hourly derivatives taker buy/sell observations;
+- 285 funding-rate observations.
 
-For the 100x paper tracker, the staged target levels can be reconstructed with much higher confidence than the entry scoring or protective exit logic. Do not copy the 20x historical stop distances into a 100x model. The 100x stop/invalidation model must be separately validated against adverse excursion data and liquidation-distance constraints.
+Every feature is aligned at or before the alert time. Missing values are null, not zero.
 
-## Required signal engine stages
-1. Acquire timestamped market inputs for each symbol: OHLCV/turnover, price changes, OI level/change, funding, long/short ratio, spot taker flow, perp taker flow, and liquidity/spread quality.
-2. Normalize each feature by its own trailing distribution and asset-specific baseline. Absolute BTC thresholds must not be copied directly to WLD.
-3. Build separate long and short candidate scores. Keep raw factors and source-quality flags with every candidate.
-4. Require confirmation using price/OI/turnover plus funding, long/short ratio and spot-vs-perp flow context. Missing feeds must reduce confidence or block a "confirmed" status, not be silently treated as zero.
-5. Track signal waves/rounds by symbol and direction. Deduplicate repeated scans into one wave; preserve re-activation as a new wave.
-6. On confirmed signal, create a paper trade and open alert atomically/idempotently. A signal must not be opened twice.
-7. Evaluate staged TP milestones and protective exit rules from subsequent market data only. Persist every milestone and final close event.
-8. Calculate gross PnL, fees, funding, net PnL, and margin ROI separately.
+### Win/Lose evidence
+Source maximum favorable ROI:
+- Win: 36/36 at or above +50.27%; median +272.70%; maximum +1,210.30%.
+- Lose: 4/4 at or below +41.35%; median +31.25%.
 
-## Paper PnL conventions
-Default virtual margin is 100 USDT per position, configurable in the engine settings. At 100x, notional = 10,000 USDT. For a long, gross PnL = quantity * (exit - entry); for a short, gross PnL = quantity * (entry - exit). Margin ROI = net PnL / margin * 100. Price move %, margin ROI %, and USDT PnL are distinct fields. Fees and funding must be explicitly modeled; if unavailable, mark them as estimated or omitted.
+One-minute OHLC path replay:
+- 35/36 Win alerts crossed +50% margin ROI (approximately +0.5% underlying move at 100x); 0/4 Lose alerts did.
+- The remaining Win record's source ROI is +50.27%; reconstructed candle path reaches +49.94%, a near-threshold difference.
+- 34/36 Win records contain a second TP event; none of the Lose records do.
+- 169/170 TP event prices were touched by the recorded event minute plus one minute; one BTC TP6 event remains unreconciled.
+- Median absolute difference between source MFE and reconstructed one-minute MFE: 1.89 margin-ROI percentage points; mean signed difference: -0.055 points.
 
-## Validation gates
-- Replay all 159 historical closed examples and 40 radar examples without look-ahead leakage.
-- Compare signal time, direction, entry price, staged TP times/prices, exit time/price and Win/Lose labels.
-- Report per-symbol and per-direction precision/recall, timing error, TP milestone error, and PnL error.
-- Keep BTC/ETH validation separate from WLD extension. WLD must remain in shadow mode until its own historical replay is complete.
-- Do not claim "exact HScan replica" until an independent sample reproduces both entries and exits within declared tolerances.
+This strongly suggests the displayed Win/Lose label is associated with maximum favorable ROI reaching approximately +50%. It does not prove a +50% exit rule or actual TP2 execution.
 
-## Implemented experimental paper engine (v0.1)
+### TP milestone distribution
+These are source-reported margin ROI values, not actual close fills or guaranteed trigger thresholds.
 
-The current implementation is intentionally labeled experimental and is not the HScan production algorithm. It scans BTC, ETH and WLD perpetual swaps on a five-minute GitHub Actions schedule, using 15-minute OKX candles and contract taker-volume imbalance. Its candidate score uses EMA9/EMA21 alignment, close relative to EMA9, short-horizon momentum, relative volume and taker buy/sell imbalance. A score of at least 4/5 creates a paper entry when the engine is enabled.
+| Stage | N | Median ROI | Min | Max |
+|---:|---:|---:|---:|---:|
+| 1 | 38 | 22.59% | 20.02% | 62.91% |
+| 2 | 34 | 55.79% | 50.05% | 102.36% |
+| 3 | 28 | 106.66% | 100.19% | 201.98% |
+| 4 | 19 | 203.06% | 200.13% | 317.47% |
+| 5 | 16 | 303.60% | 300.02% | 428.40% |
+| 6 | 12 | 409.98% | 400.17% | 606.67% |
+| 7 | 10 | 503.89% | 500.06% | 701.42% |
+| 8 | 6 | 607.41% | 600.17% | 800.06% |
+| 9 | 2 | 704.84% | 703.02% | 706.66% |
+| 10 | 1 | 800.00% | 800.00% | 800.00% |
+| 11 | 1 | 912.07% | 912.07% | 912.07% |
+| 12 | 1 | 1,078.09% | 1,078.09% | 1,078.09% |
+| 13 | 1 | 1,104.25% | 1,104.25% | 1,104.25% |
+| 14 | 1 | 1,205.84% | 1,205.84% | 1,205.84% |
 
-Paper positions use 100 USDT virtual margin and 100x leverage (10,000 USDT notional). The current protective stop is a 0.55% adverse underlying move, and the eight take-profit price-move milestones are 0.20%, 0.50%, 1%, 2%, 3%, 4%, 5% and 6%. TP reductions are staged against the original quantity; the event ledger stores each partial close against the originating trade. A confirmed opposite signal closes the remaining original position; it is not counted as a separate trade. A later entry in the opposite direction is a separate position.
+### Entry-context comparison
+| Feature | Win median | Lose median |
+|---|---:|---:|
+| 15m RSI | 53.02 | 72.11 |
+| 1h RSI | 50.34 | 44.45 |
+| 15m volume ratio | 2.47 | 5.09 |
+| 24h direction-aligned return | -1.46% | +0.34% |
+| 1h OI change | -0.61% | -0.68% |
+| Long/short account ratio | 2.31 | 2.00 |
+| Direction-aligned swap taker imbalance | -9.37% | -2.88% |
+| Funding rate | 0.00004 | 0.00006 |
 
-The fee model is a configurable estimate (currently 0.05% per fill), not an assertion of actual OKX fees. Funding is not yet accrued into paper PnL. The engine currently uses five-minute scheduled scans, not HScan's advertised five-second cadence. It is not a faithful replication, and its thresholds are hypotheses for forward paper testing only. WLD is included in the same provisional rules but requires separate calibration.
+The four negative examples are too few to establish stable entry thresholds. The 40 records are selected alerts, not a full positive/negative market-window sample, so they cannot identify false-positive rates or the production signal-generation rule.
+
+## Leverage and adverse excursion
+The one-minute replay found a median maximum adverse excursion of approximately -37.05 margin-ROI percentage points; 8/40 records had adverse excursions worse than -100% under a simple 100x price-move calculation, even though their later maximum favorable excursion was positive.
+
+This means the source alert's later MFE cannot be treated as a realizable isolated 100x paper-trade result without a verified stop, liquidation model or cross-margin buffer. Do not infer a stop price from MFE. Do not copy the 20x stop-distance aggregates previously described in notes into a 100x account.
+
+## What is identifiable
+Higher-confidence observations:
+- displayed entry time and direction;
+- entry reference price;
+- TP milestone times/prices, including extended milestones through TP14;
+- a Win/Lose outcome boundary near +50% maximum favorable margin ROI.
+
+Not identifiable from this export:
+- exact production entry scoring/thresholds;
+- partial-close sizes or fractions at each milestone;
+- protective stop/invalidation event;
+- actual final close time and fill price;
+- funding and fee accounting used by HScan;
+- whether the source positions used isolated or cross margin.
+
+The source's "maximum ROI price/time" is a maximum favorable excursion, not a verified close fill. It must never be written as realized PnL.
+
+## Engine activation gate
+The existing `hscan-reconstruction-v0.1-experimental` engine is not a faithful copy; it uses EMA momentum checks, a 0.55% stop, eight TP stages, fixed TP fractions and 100 USDT margin. The database engine remains disabled.
+
+The user's target paper configuration is 10,000 USDT margin per position and 100x leverage (1,000,000 USDT notional). This configuration has not been applied to a new trading engine.
+
+Do not enable a replacement that fabricates an entry formula, stop, TP reduction fractions or final exit rule. The current evidence supports a replay/monitoring implementation and TP milestone tracking, but not a complete autonomous trade engine. The missing 159-row closed-trade archive or equivalent explicit open/TP/close/stop event data is required to reproduce actual exits.
