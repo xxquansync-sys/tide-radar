@@ -137,7 +137,7 @@ async function scanSymbol(symbol,paperEnabled){
  ]);
  const signal=evaluateStrategy(symbol,c4,c15,c3);
  const stamp=Math.floor(Date.now()/180000),signalKey=key(VERSION+':'+(signal.direction||'watch'),symbol,stamp);
- const inserted=await db('strategy_signals','on_conflict=signal_key',{method:'POST',body:{signal_key:signalKey,symbol,direction:signal.direction||signal.bias4h||'long',signal_class:signal.direction?'ma_mtf_entry':'ma_mtf_watch',signal_state:signal.direction?'confirmed':'candidate',signal_at:iso(),reference_price:signal.price,score:signal.score,features:signal,rule_version:VERSION,source_quality:'ohlc_4h_15m_3m'},prefer:'resolution=ignore-duplicates,return=representation'});
+ const inserted=await db('strategy_signals','on_conflict=signal_key',{method:'POST',body:{signal_key:signalKey,symbol,direction:signal.direction||signal.bias4h||'long',signal_class:signal.direction?'ma_mtf_entry':'ma_mtf_watch',signal_state:signal.direction?'confirmed':'candidate',signal_at:iso(),reference_price:signal.price,score:signal.score,features:signal,rule_version:VERSION,source_quality:'complete'},prefer:'resolution=ignore-duplicates,return=representation'});
  const signalRow=inserted[0]||(await db('strategy_signals','signal_key=eq.'+encodeURIComponent(signalKey)))[0];
  const openForSymbol=await db('strategy_trades','select=*&symbol=eq.'+symbol+'&status=eq.open&order=opened_at.asc');
  for(const trade of openForSymbol){
