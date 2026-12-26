@@ -108,7 +108,9 @@ async function processOpenTrade(trade,signal){
  const stop=Number(trade.entry_snapshot?.stopPrice);
  let reason=null,type='close';
  if(Number.isFinite(stop)&&stop>0&&((dir===1&&price<=stop)||(dir===-1&&price>=stop))){reason='structure_stop';type='stop_loss';}
- else if(signal.exitReason){reason=signal.exitReason;type='close';}
+ else if(signal.bias4h!==trade.direction){reason='4h_bias_reversed';type='close';}
+ else if(signal.bias15m!==trade.direction){reason='15m_trend_invalid';type='close';}
+ else if(signal.bias3m&&signal.bias3m!==trade.direction){reason='3m_ma_reverse';type='close';}
  if(!reason)return null;
  const qty=remaining,gross=(price-entry)*dir*qty,fee=price*qty*FEE_RATE,net=gross-fee,newRealized=Number(trade.realized_pnl_usd||0)+net;
  await logEvent(trade,type,price,qty,gross,fee,0,{reason,stop_price:stop||null},reason);
