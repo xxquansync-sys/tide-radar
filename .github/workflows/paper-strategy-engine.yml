@@ -1,11 +1,9 @@
 name: Paper strategy live engine
 
+# VPS systemd service is the sole continuous runner.
+# Manual dispatch is reserved for maintenance while the VPS service is stopped.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-  schedule:
-    - cron: '*/5 * * * *'
 
 permissions:
   contents: read
