@@ -37,7 +37,7 @@ For BTC and ETH, OKX public historical APIs returned:
 - 304 hourly long/short account-ratio observations;
 - 304 hourly spot taker buy/sell observations;
 - 304 hourly derivatives taker buy/sell observations;
-- 285 funding-rate observations.
+- 285 funding-rate rows returned by the history endpoint; all 40 alert timestamps had a prior funding observation within the 36-hour freshness window.
 
 Every feature is aligned at or before the alert time. Missing values are null, not zero.
 
