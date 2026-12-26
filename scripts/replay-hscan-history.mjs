@@ -39,6 +39,56 @@ for(let offset=-12;offset<=14;offset++){
 }
 candidates.sort((a,b)=>(a.medianCloseErrorPct??99)-(b.medianCloseErrorPct??99));
 const bestOffset=candidates[0].offset;
+const entryTimes=source.records.map(t=>Date.UTC(2026,t.entryMonth-1,t.entryDay,t.entryHour,t.entryMinute)-bestOffset*3600000);
+const dataStart=Math.min(...entryTimes)-36*3600000,dataEnd=Math.max(...entryTimes)+36*3600000;
+async function optionalJson(path){
+ try{return {data:await getJson(path),error:null};}
+ catch(e){return {data:[],error:String(e)};}
+}
+async function rubikSeries(endpoint,params,timeKey='ts',arrayRows=false){
+ const out=new Map();let cursor=dataEnd+1,pages=0,error=null;
+ while(cursor>dataStart&&pages<30){
+  const q=new URLSearchParams({...params,begin:String(dataStart),end:String(cursor),limit:'100'});
+  const res=await optionalJson(endpoint+'?'+q.toString());pages++;
+  if(res.error){error=res.error;break;}
+  if(!res.data.length)break;
+  let oldest=Infinity;
+  for(const row of res.data){
+   const ts=Number(arrayRows?row[0]:(row[timeKey]??row.ts));
+   if(!Number.isFinite(ts))continue;
+   oldest=Math.min(oldest,ts);out.set(ts,arrayRows?{ts,value:Number(row[1])}:{...row,ts});
+  }
+  if(!Number.isFinite(oldest)||oldest>=cursor)break;
+  cursor=oldest-1;await sleep(140);
+ }
+ return {rows:[...out.values()].sort((a,b)=>a.ts-b.ts),error,pages};
+}
+async function fundingSeries(instId){
+ const q=new URLSearchParams({instId,after:String(dataEnd+1),limit:'400'});
+ const r=await optionalJson('/api/v5/public/funding-rate-history?'+q.toString());
+ return {rows:r.data.map(x=>({...x,ts:Number(x.fundingTime)})).filter(x=>Number.isFinite(x.ts)).sort((a,b)=>a.ts-b.ts),error:r.error};
+}
+const derivatives={};
+for(const asset of ['BTC','ETH']){
+ const instId=asset+'-USDT-SWAP';
+ derivatives[asset]={};
+ derivatives[asset].oi=await rubikSeries('/api/v5/rubik/stat/contracts/open-interest-history',{instId,period:'1H'});
+ derivatives[asset].longShort=await rubikSeries('/api/v5/rubik/stat/contracts/long-short-account-ratio',{ccy:asset,period:'1H'},'ts',true);
+ derivatives[asset].spotTaker=await rubikSeries('/api/v5/rubik/stat/taker-volume',{ccy:asset,instType:'SPOT',period:'1H'},'ts',true);
+ derivatives[asset].swapTaker=await rubikSeries('/api/v5/rubik/stat/taker-volume',{ccy:asset,instType:'CONTRACTS',period:'1H'},'ts',true);
+ derivatives[asset].funding=await fundingSeries(instId);
+ for(const [metric,result] of Object.entries(derivatives[asset]))console.log('loaded metric',asset,metric,result.rows.length,result.error||'');
+}
+function metricAt(rows,ts,maxAgeMs=3*3600000){
+ let lo=0,hi=rows.length-1,best=null;
+ while(lo<=hi){const mid=(lo+hi)>>1;if(rows[mid].ts<=ts){best=rows[mid];lo=mid+1;}else hi=mid-1;}
+ return best&&ts-best.ts<=maxAgeMs?best:null;
+}
+function metricValue(row,keys){
+ if(!row)return null;
+ for(const key of keys){const v=Number(row[key]??row.value);if(Number.isFinite(v))return v;}
+ return null;
+}
 function ret(bars,i,n){return i>=n&&bars[i]&&bars[i-n]?(bars[i].c/bars[i-n].c-1)*100:null;}
 function volRatio(bars,i,n=20){if(i<n||!bars[i])return null;const base=bars.slice(i-n,i).reduce((a,b)=>a+b.vol,0)/n;return base>0?bars[i].vol/base:null;}
 function rsi(bars,i,n=14){if(i<n)return null;let up=0,down=0;for(let j=i-n+1;j<=i;j++){const d=bars[j].c-bars[j-1].c;if(d>0)up+=d;else down-=d;}return down===0?100:100-100/(1+up/down);}
@@ -50,6 +100,11 @@ for(const t of source.records){
  const index=(frame)=>picked[frame]?m[frame].findIndex(x=>x.ts===picked[frame].ts):-1;
  const i5=index('5m'),i15=index('15m'),ih=index('1H');
  const b5=picked['5m'],aligned=x=>x===null?null:x*dir;
+ const d=derivatives[t.asset],oi=metricAt(d.oi.rows,ts),oiPrev=metricAt(d.oi.rows,ts-3600000),
+  ls=metricAt(d.longShort.rows,ts),spot=metricAt(d.spotTaker.rows,ts),swap=metricAt(d.swapTaker.rows,ts),
+  funding=metricAt(d.funding.rows,ts,36*3600000);
+ const imbalance=row=>{const buy=metricValue(row,['buyVol']),sell=metricValue(row,['sellVol']);return buy!==null&&sell!==null&&buy+sell>0?(buy-sell)/(buy+sell)*100:null;};
+ const oiNow=metricValue(oi,['oiUsd','oiCcy','oi']),oiBefore=metricValue(oiPrev,['oiUsd','oiCcy','oi']);
  const features={
   aligned_5m_15m:aligned(ret(m['5m'],i5,3)),aligned_5m_1h:aligned(ret(m['5m'],i5,12)),aligned_5m_4h:aligned(ret(m['5m'],i5,48)),
   aligned_15m_1h:aligned(ret(m['15m'],i15,4)),aligned_15m_4h:aligned(ret(m['15m'],i15,16)),
@@ -57,7 +112,15 @@ for(const t of source.records){
   volume_ratio_5m:volRatio(m['5m'],i5),volume_ratio_15m:volRatio(m['15m'],i15),volume_ratio_1h:volRatio(m['1H'],ih),
   rsi_15m:rsi(m['15m'],i15),rsi_1h:rsi(m['1H'],ih),
   entry_to_5m_close_pct:b5?(b5.c/t.entryPrice-1)*100:null,
-  entry_range_error_pct:b5?rangeError(t.entryPrice,b5):null
+  entry_range_error_pct:b5?rangeError(t.entryPrice,b5):null,
+  oi_change_1h_pct:oiNow!==null&&oiBefore!==null&&oiBefore!==0?(oiNow/oiBefore-1)*100:null,
+  long_short_account_ratio:metricValue(ls,['value','longShortAccountRatio','ratio']),
+  funding_rate:metricValue(funding,['fundingRate']),
+  realized_funding_rate:metricValue(funding,['realizedRate']),
+  spot_taker_imbalance_pct:imbalance(spot),
+  swap_taker_imbalance_pct:imbalance(swap),
+  direction_aligned_spot_taker_imbalance_pct:imbalance(spot)===null?null:imbalance(spot)*dir,
+  direction_aligned_swap_taker_imbalance_pct:imbalance(swap)===null?null:imbalance(swap)*dir
  };
  rows.push({...t,utcEntry:new Date(ts).toISOString(),features});
 }
@@ -68,8 +131,9 @@ const summaries=names.map(name=>{
  const median=a=>a.length?a[Math.floor(a.length/2)]:null,mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
  return {feature:name,wN:w.length,wMedian:median(w),wMean:mean(w),lN:l.length,lMedian:median(l),lMean:mean(l)};
 }).sort((a,b)=>Math.abs((b.wMedian??0)-(b.lMedian??0))-Math.abs((a.wMedian??0)-(a.lMedian??0)));
-const report={generatedAt:new Date().toISOString(),sourceCount:source.records.length,labelCounts:{win:rows.filter(x=>x.result==='win').length,lose:rows.filter(x=>x.result==='lose').length},timezoneCalibration:{bestOffsetHours:bestOffset,topCandidates:candidates.slice(0,8),note:'Empirical price-fit estimate, not definitive proof of source timezone.'},candleCoverage:Object.fromEntries(Object.entries(markets).map(([a,frames])=>[a,Object.fromEntries(Object.entries(frames).map(([k,v])=>[k,{count:v.length,first:v[0]?new Date(v[0].ts).toISOString():null,last:v.length?new Date(v[v.length-1].ts).toISOString():null}]))])),featureComparison:summaries,trades:rows};
+const metricCoverage=Object.fromEntries(Object.entries(derivatives).map(([asset,sets])=>[asset,Object.fromEntries(Object.entries(sets).map(([name,r])=>[name,{count:r.rows.length,error:r.error||null}]))]));
+const report={generatedAt:new Date().toISOString(),sourceCount:source.records.length,labelCounts:{win:rows.filter(x=>x.result==='win').length,lose:rows.filter(x=>x.result==='lose').length},metricCoverage,timezoneCalibration:{bestOffsetHours:bestOffset,topCandidates:candidates.slice(0,8),note:'Empirical price-fit estimate, not definitive proof of source timezone.'},candleCoverage:Object.fromEntries(Object.entries(markets).map(([a,frames])=>[a,Object.fromEntries(Object.entries(frames).map(([k,v])=>[k,{count:v.length,first:v[0]?new Date(v[0].ts).toISOString():null,last:v.length?new Date(v[v.length-1].ts).toISOString():null}]))])),featureComparison:summaries,trades:rows};
 await fs.mkdir('artifacts',{recursive:true});await fs.writeFile('artifacts/hscan-replay-report.json',JSON.stringify(report,null,2));
 const fmt=x=>x===null||x===undefined?'—':Number(x).toFixed(4);
-const md=['# HScan historical replay','','Generated UTC: '+report.generatedAt,'Source records: '+report.sourceCount+' ('+report.labelCounts.win+' Win / '+report.labelCounts.lose+' Lose)','Best-fit displayed-time offset: UTC'+(bestOffset>=0?'+':'')+bestOffset+'; empirical only.','','## Timezone fit candidates','','| Offset | Matched | Median 5m close error | In candle range |','|---:|---:|---:|---:|',...report.timezoneCalibration.topCandidates.map(x=>'| UTC'+(x.offset>=0?'+':'')+x.offset+' | '+x.matched+' | '+fmt(x.medianCloseErrorPct)+'% | '+x.inRange+' |'),'','## Win/Lose feature comparison','','| Feature | Win n | Win median | Lose n | Lose median |','|---|---:|---:|---:|---:|',...summaries.map(x=>'| '+x.feature+' | '+x.wN+' | '+fmt(x.wMedian)+' | '+x.lN+' | '+fmt(x.lMedian)+' |'),'','## Limits','- These are 40 alert labels, not the full HScan signal universe.','- Four loss labels are too few for a reliable production classifier.','- OHLCV reconstructs price, momentum, volatility and volume, not OI/funding/ratio/flow.','- Actual partial-close sizes and final exit rules are absent from the export.'].join('\n');
+const md=['# HScan historical replay','','Generated UTC: '+report.generatedAt,'Source records: '+report.sourceCount+' ('+report.labelCounts.win+' Win / '+report.labelCounts.lose+' Lose)','Best-fit displayed-time offset: UTC'+(bestOffset>=0?'+':'')+bestOffset+'; empirical only.','','## Timezone fit candidates','','| Offset | Matched | Median 5m close error | In candle range |','|---:|---:|---:|---:|',...report.timezoneCalibration.topCandidates.map(x=>'| UTC'+(x.offset>=0?'+':'')+x.offset+' | '+x.matched+' | '+fmt(x.medianCloseErrorPct)+'% | '+x.inRange+' |'),'','## Win/Lose feature comparison','','| Feature | Win n | Win median | Lose n | Lose median |','|---|---:|---:|---:|---:|',...summaries.map(x=>'| '+x.feature+' | '+x.wN+' | '+fmt(x.wMedian)+' | '+x.lN+' | '+fmt(x.lMedian)+' |'),'','## Historical metric coverage','', '| Asset | Metric | Rows | Error |','|---|---|---:|---|',...Object.entries(metricCoverage).flatMap(([asset,sets])=>Object.entries(sets).map(([name,v])=>'| '+asset+' | '+name+' | '+v.count+' | '+(v.error||'—')+' |')),'','## Limits','- These are 40 alert labels, not the full HScan signal universe.','- Four loss labels are too few to validate a production classifier.','- Historical metric coverage and timestamp freshness are included per trade in the JSON.','- Actual partial-close sizes and final exit rules are absent from the export.'].join('\n');
 await fs.writeFile('artifacts/hscan-replay-report.md',md);console.log(md);
