@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var state={data:null,loading:false,error:'',seen:false,knownAlerts:new Set(),timer:null,prices:{},priceUpdatedAt:{},priceErrors:{},permission:false};
+var state={data:null,loading:false,error:'',seen:false,knownAlerts:new Set(),timer:null,prices:{},priceUpdatedAt:{},priceErrors:{},permission:false,lastHealthAlert:''};
 var symbols=['BTC','ETH','WLD'];
 var words={
 zh:{
@@ -113,9 +113,19 @@ function render(){
 }
 async function fetchPrices(){var api=window.API||'https://okx-proxy.xxquansync.workers.dev';await Promise.all(symbols.map(async function(s){try{var r=await fetch(api+'/api/v5/public/mark-price?instType=SWAP&instId='+s+'-USDT-SWAP',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);var j=await r.json(),price=Number(j.data&&j.data[0]&&j.data[0].markPx);if(j.code!=='0'||!(price>0))throw new Error(j.msg||'Invalid mark price');state.prices[s]=price;state.priceUpdatedAt[s]=Date.now();delete state.priceErrors[s];}catch(e){state.priceErrors[s]=String(e.message||e);}}));}
 function notifyNew(alerts){if(!state.seen){alerts.forEach(function(a){state.knownAlerts.add(a.alert_key);});state.seen=true;return;}alerts.slice().reverse().forEach(function(a){if(state.knownAlerts.has(a.alert_key))return;state.knownAlerts.add(a.alert_key);if('Notification'in window&&Notification.permission==='granted'){try{new Notification('['+a.symbol+'] '+alertTitle(a),{body:alertDetail(a.detail)+' · '+(a.direction?side(a.direction):'')+' · '+n(a.price,6),tag:a.alert_key});}catch(_){}}});}
+function notifyEngineHealth(data){
+ var engine=data&&data.engine,scans=data&&data.scans||[],latest=scans[0],age=latest?Date.now()-Date.parse(latest.completed_at||latest.started_at):Infinity;
+ var errors=latest&&latest.errors&&Object.keys(latest.errors).length?JSON.stringify(latest.errors):'';
+ var issue=!engine||!engine.enabled?'Strategy engine is disabled':age>120000?'No completed strategy scan for over 2 minutes':engine.last_error?'Strategy scan error: '+engine.last_error:errors?'Latest scan reported errors: '+errors:'';
+ if(!issue){state.lastHealthAlert='';return;}
+ var signature=issue.slice(0,300);
+ if(signature===state.lastHealthAlert)return;
+ state.lastHealthAlert=signature;
+ if('Notification'in window&&Notification.permission==='granted'){try{new Notification('Tide Radar · Strategy Monitor',{body:issue,tag:'tide-strategy-health'});}catch(_){}}
+}
 async function enableNotifications(){if(!('Notification'in window)){alert(tr('notifyUnavailable'));return;}var p=await Notification.requestPermission();state.permission=p==='granted';render();if(!state.permission)alert(tr('notifyDeniedMsg'));}
 async function acknowledgeAlert(alertKey,button){if(!alertKey||!button||button.disabled)return;button.disabled=true;button.textContent=tr('ackProcessing');try{var r=await fetch('/api/strategy-tracker',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'acknowledge',alertKey:alertKey})});var j=await r.json();if(!r.ok||!j.acknowledged)throw new Error(j.error||tr('ackError'));await load();}catch(e){button.disabled=false;button.textContent=tr('ackRetry');alert(String(e.message||e));}}
-async function load(){if(state.loading)return;state.loading=true;try{var r=await fetch('/api/strategy-tracker',{cache:'no-store'});var j=await r.json();if(!r.ok||!j.enabled)throw new Error(j.error||tr('apiError'));state.data=j;state.error='';notifyNew(j.alerts||[]);}catch(e){state.error=tr('dataError')+String(e.message||e);state.data=state.data||{open:[],closed:[],alerts:[],signals:[],scans:[],engine:null};}finally{await fetchPrices();state.loading=false;render();}}
+async function load(){if(state.loading)return;state.loading=true;try{var r=await fetch('/api/strategy-tracker',{cache:'no-store'});var j=await r.json();if(!r.ok||!j.enabled)throw new Error(j.error||tr('apiError'));state.data=j;state.error='';notifyNew(j.alerts||[]);notifyEngineHealth(j);}catch(e){state.error=tr('dataError')+String(e.message||e);state.data=state.data||{open:[],closed:[],alerts:[],signals:[],scans:[],engine:null};}finally{await fetchPrices();state.loading=false;render();}}
 function init(){if(!el('strategy-tracker-root'))return;load();if(state.timer)clearInterval(state.timer);state.timer=setInterval(load,5000);}
 window.initStrategyTracker=init;
 window.renderStrategyTracker=render;
