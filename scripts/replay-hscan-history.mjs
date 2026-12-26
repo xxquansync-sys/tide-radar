@@ -46,15 +46,15 @@ const rows=[];
 for(const t of source.records){
  const local=Date.UTC(2026,t.entryMonth-1,t.entryDay,t.entryHour,t.entryMinute),ts=local-bestOffset*3600000,m=markets[t.asset],dir=t.direction==='long'?1:-1;
  const defs=[['1m',60000],['5m',300000],['15m',900000],['1H',3600000]],picked={};
- for(const [frame,width] of defs)picked[frame]=candleAt(m[frame],Math.floor(ts/width)*width,width);
+ for(const [frame,width] of defs)picked[frame]=candleAt(m[frame],Math.floor(ts/width)*width-width,width);
  const index=(frame)=>picked[frame]?m[frame].findIndex(x=>x.ts===picked[frame].ts):-1;
  const i1=index('1m'),i5=index('5m'),i15=index('15m'),ih=index('1H');
- const b1=picked['1m'];
+ const b1=picked['1m'],aligned=x=>x===null?null:x*dir;
  const features={
-  aligned_1m_5m:ret(m['1m'],i1,5)*dir,aligned_1m_15m:ret(m['1m'],i1,15)*dir,aligned_1m_30m:ret(m['1m'],i1,30)*dir,
-  aligned_5m_15m:ret(m['5m'],i5,3)*dir,aligned_5m_1h:ret(m['5m'],i5,12)*dir,aligned_5m_4h:ret(m['5m'],i5,48)*dir,
-  aligned_15m_1h:ret(m['15m'],i15,4)*dir,aligned_15m_4h:ret(m['15m'],i15,16)*dir,
-  aligned_1h_4h:ret(m['1H'],ih,4)*dir,aligned_1h_24h:ret(m['1H'],ih,24)*dir,
+  aligned_1m_5m:aligned(ret(m['1m'],i1,5)),aligned_1m_15m:aligned(ret(m['1m'],i1,15)),aligned_1m_30m:aligned(ret(m['1m'],i1,30)),
+  aligned_5m_15m:aligned(ret(m['5m'],i5,3)),aligned_5m_1h:aligned(ret(m['5m'],i5,12)),aligned_5m_4h:aligned(ret(m['5m'],i5,48)),
+  aligned_15m_1h:aligned(ret(m['15m'],i15,4)),aligned_15m_4h:aligned(ret(m['15m'],i15,16)),
+  aligned_1h_4h:aligned(ret(m['1H'],ih,4)),aligned_1h_24h:aligned(ret(m['1H'],ih,24)),
   volume_ratio_5m:volRatio(m['5m'],i5),volume_ratio_15m:volRatio(m['15m'],i15),volume_ratio_1h:volRatio(m['1H'],ih),
   rsi_15m:rsi(m['15m'],i15),rsi_1h:rsi(m['1H'],ih),
   entry_to_1m_close_pct:b1?(b1.c/t.entryPrice-1)*100:null,
