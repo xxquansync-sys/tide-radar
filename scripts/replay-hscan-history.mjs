@@ -56,10 +56,33 @@ async function rubikSeries(endpoint,params,timeKey='ts',arrayRows=false,useLimit
   for(const row of res.data){
    const ts=Number(arrayRows?row[0]:(row[timeKey]??row.ts));
    if(!Number.isFinite(ts))continue;
-   oldest=Math.min(oldest,ts);out.set(ts,arrayRows?{ts,value:Number(row[1])}:{...row,ts});
+   oldest=Math.min(oldest,ts);out.set(ts,arrayRows?(row.length>=3?{ts,buyVol:Number(row[1]),sellVol:Number(row[2])}:{ts,value:Number(row[1])}):{...row,ts});
   }
   if(!Number.isFinite(oldest)||oldest>=cursor)break;
   cursor=oldest-1;await sleep(140);
+ }
+ return {rows:[...out.values()].sort((a,b)=>a.ts-b.ts),error,pages};
+}
+async function openInterestSeries(instId){
+ const out=new Map();let cursor=null,pages=0,error=null;
+ while(pages<20){
+  const params=new URLSearchParams({instId,period:'1H',limit:'100'});
+  if(cursor)params.set('end',String(cursor));
+  const res=await optionalJson('/api/v5/rubik/stat/contracts/open-interest-history?'+params.toString());pages++;
+  if(res.error){error=res.error;break;}
+  if(!res.data.length)break;
+  let oldest=Infinity;
+  for(const row of res.data){
+   const ts=Number(Array.isArray(row)?row[0]:row.ts);
+   if(!Number.isFinite(ts))continue;
+   oldest=Math.min(oldest,ts);
+   if(ts>=dataStart&&ts<=dataEnd){
+    out.set(ts,Array.isArray(row)?{ts,oiContracts:Number(row[1]),oiCcy:Number(row[2]),oiUsd:Number(row[3])}:{...row,ts});
+   }
+  }
+  if(!Number.isFinite(oldest)||oldest===cursor)break;
+  cursor=oldest;await sleep(140);
+  if(oldest<dataStart)break;
  }
  return {rows:[...out.values()].sort((a,b)=>a.ts-b.ts),error,pages};
 }
@@ -72,7 +95,7 @@ const derivatives={};
 for(const asset of ['BTC','ETH']){
  const instId=asset+'-USDT-SWAP';
  derivatives[asset]={};
- derivatives[asset].oi=await rubikSeries('/api/v5/rubik/stat/contracts/open-interest-history',{instId,period:'1H'},'ts',false,true);
+ derivatives[asset].oi=await openInterestSeries(instId);
  derivatives[asset].longShort=await rubikSeries('/api/v5/rubik/stat/contracts/long-short-account-ratio',{ccy:asset,period:'1H'},'ts',true);
  derivatives[asset].spotTaker=await rubikSeries('/api/v5/rubik/stat/taker-volume',{ccy:asset,instType:'SPOT',period:'1H'},'ts',true);
  derivatives[asset].swapTaker=await rubikSeries('/api/v5/rubik/stat/taker-volume',{ccy:asset,instType:'CONTRACTS',period:'1H'},'ts',true);
