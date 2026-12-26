@@ -1,0 +1,30 @@
+name: HScan historical replay
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/hscan-alert-replay-2026-12.json'
+      - 'scripts/replay-hscan-history.mjs'
+      - '.github/workflows/hscan-history-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check scripts/replay-hscan-history.mjs
+      - name: Fetch OKX historical candles and reconstruct entry context
+        run: node scripts/replay-hscan-history.mjs
+      - name: Upload replay report
+        uses: actions/upload-artifact@v4
+        with:
+          name: hscan-historical-replay
+          path: artifacts/
+          retention-days: 30
