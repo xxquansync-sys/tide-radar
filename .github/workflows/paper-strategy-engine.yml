@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: paper-strategy-live-engine
+  group: paper-strategy-ma7-ma30-v1
   cancel-in-progress: false
 
 jobs:
