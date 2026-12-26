@@ -65,6 +65,17 @@ ROI percentages are source-reported margin ROI values; stage medians are descrip
 | 13 | 1 | 1,104.25% | 1,104.25% | 1,104.25% |
 | 14 | 1 | 1,205.84% | 1,205.84% | 1,205.84% |
 
+## One-minute path verification
+
+A second replay loaded 16,700 one-minute candles each for BTC and ETH and compared the full path from each alert entry to the source-reported maximum-favorable-excursion time:
+- 35 of 36 Win records crossed +50% margin ROI (+0.5% underlying move); none of the 4 Lose records did.
+- The one exception was ETH-35: the source reports +50.27% maximum ROI, while the reconstructed one-minute high/low path reaches +49.94%. This is a near-threshold discrepancy, not evidence against the threshold.
+- 34 of 36 Win records contain a recorded second TP milestone; no Lose record does.
+- 169 of 170 recorded TP milestone prices were touched in the one-minute OHLC path by the recorded milestone minute plus one minute. One BTC stage-6 event did not reconcile and remains flagged for timestamp/price review.
+- Reconstructed MFE differs from the source maximum ROI by a median absolute 1.89 margin-ROI percentage points; mean signed difference is -0.055 points.
+
+The same path replay exposes a leverage constraint: 8 of 40 alerts experienced a maximum adverse excursion worse than -100% of initial margin under a simple 100x price-move calculation before reaching their later MFE. Several ultimately winning signals therefore would not survive an isolated 100x position without a verified stop, cross-margin buffer or other risk mechanism. This is not a recommendation to alter leverage; it means the alert MFE record cannot be treated as a realizable 100x trade PnL.
+
 ## What is and is not identifiable
 Can be reconstructed with reasonable confidence:
 - alert timestamp alignment hypothesis;
