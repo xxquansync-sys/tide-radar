@@ -174,7 +174,7 @@ async function main(){if(!BASE||!KEY)throw new Error('Missing Supabase secrets')
 if(process.env.TIDE_STRATEGY_TEST==='1'){
  const vals=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35];
  if(sma(vals,7)!==32)throw new Error('SMA7 test failed');
- if(sma(vals,30)!==21)throw new Error('SMA30 test failed');
+ if(sma(vals,30)!==20.5)throw new Error('SMA30 test failed');
  if(shouldOpenAfterManage(true,{direction:'long'},0)!==true)throw new Error('paper entry gate failed');
  if(shouldOpenAfterManage(true,{direction:'short'},1)!==false)throw new Error('single global position gate failed');
  if(shouldOpenAfterManage(false,{direction:'long'},0)!==false)throw new Error('paper disabled gate failed');
