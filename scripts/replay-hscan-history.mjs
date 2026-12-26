@@ -45,10 +45,10 @@ async function optionalJson(path){
  try{return {data:await getJson(path),error:null};}
  catch(e){return {data:[],error:String(e)};}
 }
-async function rubikSeries(endpoint,params,timeKey='ts',arrayRows=false){
+async function rubikSeries(endpoint,params,timeKey='ts',arrayRows=false,useLimit=false){
  const out=new Map();let cursor=dataEnd+1,pages=0,error=null;
  while(cursor>dataStart&&pages<30){
-  const q=new URLSearchParams({...params,begin:String(dataStart),end:String(cursor),limit:'100'});
+  const q=new URLSearchParams({...params,begin:String(dataStart),end:String(cursor),...(useLimit?{limit:'100'}:{})});
   const res=await optionalJson(endpoint+'?'+q.toString());pages++;
   if(res.error){error=res.error;break;}
   if(!res.data.length)break;
@@ -72,7 +72,7 @@ const derivatives={};
 for(const asset of ['BTC','ETH']){
  const instId=asset+'-USDT-SWAP';
  derivatives[asset]={};
- derivatives[asset].oi=await rubikSeries('/api/v5/rubik/stat/contracts/open-interest-history',{instId,period:'1H'});
+ derivatives[asset].oi=await rubikSeries('/api/v5/rubik/stat/contracts/open-interest-history',{instId,period:'1H'},'ts',false,true);
  derivatives[asset].longShort=await rubikSeries('/api/v5/rubik/stat/contracts/long-short-account-ratio',{ccy:asset,period:'1H'},'ts',true);
  derivatives[asset].spotTaker=await rubikSeries('/api/v5/rubik/stat/taker-volume',{ccy:asset,instType:'SPOT',period:'1H'},'ts',true);
  derivatives[asset].swapTaker=await rubikSeries('/api/v5/rubik/stat/taker-volume',{ccy:asset,instType:'CONTRACTS',period:'1H'},'ts',true);
