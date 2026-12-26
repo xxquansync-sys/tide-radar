@@ -40,9 +40,11 @@ Before this change, the paper engine:
 - collected OI, funding, long/short ratio and spot/perpetual flow as auxiliary context, but did not use those fields to create a market-wide radar lifecycle;
 - had no operational W1/W2 archive state machine.
 
-At the time of audit, the database held 36 strategy signal rows and 2 open trades, with no closed trade outcome sample. The context-observation table held roughly 10,035 observations, but they were restricted to BTC/ETH/WLD. Long/short ratio and taker-flow observations were much sparser than price/OI/funding.
+Current database verification (2026-12-26): the old experimental strategy engine is disabled; strategy trades and trade events are empty. Legacy v0.1 signals and scan rows were removed during reset. The separate 40-alert HScan export is available; the previously referenced 159-row closed-trade archive is not present in the accessible Library or repository.
 
-This history is not sufficient for a credible win-rate, expectancy or threshold-optimization claim.
+The new replay now backfills OKX 1m/5m/15m/1h candles plus historical OI, funding, long/short ratio and spot/derivatives taker volume for BTC/ETH. See [docs/hscan-strategy-reconstruction.md](docs/hscan-strategy-reconstruction.md) for the measured results and activation gate.
+
+This 40-alert selected sample is not sufficient to identify a production entry formula, actual partial-close quantities or final exit logic. Do not claim a faithful HScan replica or enable autonomous paper entries from the old EMA engine.
 
 ## 4. New shadow radar design
 
