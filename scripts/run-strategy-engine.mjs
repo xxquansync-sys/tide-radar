@@ -79,6 +79,11 @@ function key(prefix,symbol,stamp){return prefix+':'+symbol+':'+stamp;}
 function shouldOpenAfterManage(paperEnabled,signal,globalOpenCount){
  return paperEnabled&&Boolean(signal.direction)&&globalOpenCount<MAX_OPEN_POSITIONS;
 }
+function leftProbeBreakevenExit(stage,bias15m,direction,price,entry){
+ if(stage!=='left'||bias15m!==null||!(price>0)||!(entry>0))return false;
+ const dir=direction==='long'?1:-1,breakeven=dir===1?entry*(1+2*FEE_RATE):entry*(1-2*FEE_RATE);
+ return dir===1?price>=breakeven:price<=breakeven;
+}
 
 async function loadMarketContext(symbol){
 const metrics=['open_interest_usd','funding_rate','long_short_account_ratio','spot_taker_net_volume','swap_taker_net_volume'];
@@ -121,8 +126,8 @@ async function processOpenTrade(trade,signal){
  let reason=null,type='close';
  if(Number.isFinite(stop)&&stop>0&&((dir===1&&price<=stop)||(dir===-1&&price>=stop))){reason='structure_stop';type='stop_loss';}
  else if(signal.bias4h!==undefined&&signal.bias4h!==trade.direction){reason='4h_bias_reversed';type='close';}
- else if(signal.bias15m!==undefined&&signal.bias15m!==trade.direction){reason='15m_trend_invalid';type='close';}
- else if(stage==='left'&&signal.bias15m===null&&((dir===1&&price>=breakEven)||(dir===-1&&price<=breakEven))){reason='left_no_trend_breakeven';type='time_exit';}
+ else if(signal.bias15m!==undefined&&(signal.bias15m!==null?signal.bias15m!==trade.direction:stage!=='left')){reason='15m_trend_invalid';type='close';}
+ else if(leftProbeBreakevenExit(stage,signal.bias15m,trade.direction,price,entry)){reason='left_no_trend_breakeven';type='time_exit';}
  else if(signal.bias3m&&signal.bias3m!==trade.direction){reason='3m_ma_reverse';type='close';}
  if(!reason)return null;
  const qty=remaining,gross=(price-entry)*dir*qty,fee=price*qty*FEE_RATE,net=gross-fee,newRealized=Number(trade.realized_pnl_usd||0)+net;
@@ -209,6 +214,10 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  const down=[...vals].reverse();
  if((sma(down,7)>=sma(down,30)?'long':'short')!=='short')throw new Error('4H binary short classification failed');
  if(LEFT_MARGIN!==2000||CONFIRM_ADD_MARGIN!==8000||LEFT_NOTIONAL!==200000||CONFIRM_ADD_NOTIONAL!==800000)throw new Error('20/80 allocation test failed');
+ if(!leftProbeBreakevenExit('left',null,'long',100.1,100))throw new Error('left long breakeven exit test failed');
+ if(!leftProbeBreakevenExit('left',null,'short',99.9,100))throw new Error('left short breakeven exit test failed');
+ if(leftProbeBreakevenExit('left','long','long',100.1,100))throw new Error('confirmed 15M trend must retain left probe');
+ if(leftProbeBreakevenExit('confirmed',null,'long',100.1,100))throw new Error('confirmed position must not use left-probe exit');
  if(shouldOpenAfterManage(true,{direction:'long'},0)!==true)throw new Error('paper entry gate failed');
  if(shouldOpenAfterManage(true,{direction:'short'},1)!==false)throw new Error('single global position gate failed');
  if(shouldOpenAfterManage(false,{direction:'long'},0)!==false)throw new Error('paper disabled gate failed');
