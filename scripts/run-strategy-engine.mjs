@@ -287,8 +287,6 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(tp100.stage!==2||tp100.closed.length!==2||Math.abs(tp100.closed[0]-20)>1e-10||Math.abs(tp100.closed[1]-30)>1e-10||Math.abs(tp100.remaining-50)>1e-10)throw new Error('100% multi-tier staged take-profit test failed');
  const tp200=simulateTakeProfitStages(100,200);
  if(tp200.stage!==3||tp200.closed.length!==3||Math.abs(tp200.closed[0]-20)>1e-10||Math.abs(tp200.closed[1]-30)>1e-10||Math.abs(tp200.closed[2]-50)>1e-10||tp200.remaining!==0)throw new Error('200% multi-tier staged take-profit test failed');
- const tpShort=simulateTakeProfitStages(100,200);
- if(tpShort.closed.reduce((a,b)=>a+b,0)!==100||tpShort.remaining!==0)throw new Error('short-direction quantity invariant test failed');
  const h4Long=sma(vals,7)>=sma(vals,30)?'long':'short';
  if(h4Long!=='long')throw new Error('4H binary long classification failed');
  const down=[...vals].reverse();
