@@ -99,9 +99,9 @@ function analyzeMomentum(bars){
  const macd=macdSeries(closes,13,34,9),hist=macd.hist,atrNow=atr(bars);
  const bearish=continuousMacdDivergence(bars,hist,'bearish',atrNow);
  const bullish=continuousMacdDivergence(bars,hist,'bullish',atrNow);
- const ma10Series=emaSeries(closes.map((_,i)=>sma(closes,10,i+1)),10);
- const ma10=ma10Series.at(-1),ma10Signal=ma10Series.at(-1);
- const ma10Slow=ma10Signal===null?null:ema(ma10Series.filter(x=>x!==null),10);
+ const ma10Values=closes.map((_,i)=>sma(closes,10,i+1)).filter(x=>x!==null);
+ const ma10=ma10Values.at(-1)??null;
+ const ma10Slow=ma10Values.length>=10?ema(ma10Values,10):null;
  const fastDirection=ma10===null||ma10Slow===null?null:ma10>ma10Slow?'long':ma10<ma10Slow?'short':null;
  const volumeSma=sma(volumes,20),rvol=volumeSma>0?volumes.at(-1)/volumeSma:null;
  const currentHist=hist.at(-1);
