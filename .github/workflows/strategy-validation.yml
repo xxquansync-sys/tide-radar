@@ -3,7 +3,7 @@ name: Strategy validation
 on:
   push:
     branches:
-      - release/strategy-global-single-position-20261228
+      - fix/independent-symbol-accounts-20261228
   pull_request:
     paths:
       - 'scripts/run-strategy-engine.mjs'
@@ -27,5 +27,3 @@ jobs:
           node --check scripts/run-strategy-loop.mjs
       - name: Strategy rule tests (no database writes)
         run: TIDE_STRATEGY_TEST=1 node scripts/run-strategy-engine.mjs
-
-# Validation workflow intentionally does not access Supabase or place trades.
