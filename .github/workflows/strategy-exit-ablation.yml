@@ -1,0 +1,40 @@
+name: Strategy exit-rule ablation replay
+
+on:
+  push:
+    branches:
+      - verify/strategy-lifecycle-guards-20261228
+    paths:
+      - scripts/replay-strategy-exit-ablation.mjs
+      - .github/workflows/strategy-exit-ablation.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: strategy-exit-ablation-{{'{'} github.ref {'}'}{'}'}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check scripts/replay-strategy-exit-ablation.mjs
+      - name: Run 60-day isolated exit-rule replay
+        run: TIDE_REPLAY_DAYS=60 node scripts/replay-strategy-exit-ablation.mjs | tee exit-ablation-report.log
+      - name: Save replay report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: strategy-exit-ablation-report
+          path: exit-ablation-report.log
+          if-no-files-found: ignore
+          retention-days: 14
