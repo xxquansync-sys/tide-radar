@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: strategy-exit-ablation-{{'{'} github.ref {'}'}{'}'}
+  group: strategy-exit-ablation
   cancel-in-progress: false
 
 jobs:
