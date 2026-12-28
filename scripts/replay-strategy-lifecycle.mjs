@@ -44,10 +44,6 @@ async function history(instId, bar, durationMs, since) {
   if (rows.length<40) throw new Error('Insufficient history '+instId+' '+bar+': '+rows.length+' bars / '+pages+' pages');
   return {rows,pages,durationMs};
 }
-function makeRaw(rows,endTs,durationMs,limit=100) {
-  const eligible=rows.filter(r=>Number(r[0])+durationMs<=endTs);
-  return eligible.slice(-limit).reverse();
-}
 function maxDrawdown(trades) {
   let equity=0,peak=0,dd=0;
   for(const t of trades){equity+=t.net;peak=Math.max(peak,equity);dd=Math.max(dd,peak-equity);}
@@ -156,7 +152,6 @@ function simulateAdd(t,signal,at) {
 }
 function runEngine(engine, datasets) {
   const state={trades:[],open:null};
-  const indices={BTC:0,ETH:0,WLD:0};
   const timeline=[];
   for(const symbol of SYMBOLS)for(const b of datasets[symbol].m3.rows)timeline.push({symbol,ts:Number(b[0]),bar:b});
   timeline.sort((a,b)=>a.ts-b.ts||SYMBOLS.indexOf(a.symbol)-SYMBOLS.indexOf(b.symbol));
@@ -164,7 +159,11 @@ function runEngine(engine, datasets) {
   const durations={h4:14400000,m15:900000,m3:180000};
   for(const item of timeline){
     const symbol=item.symbol,ds=datasets[symbol],at=item.ts+durations.m3;
-    const raw4=makeRaw(ds.h4.rows,at,durations.h4),raw15=makeRaw(ds.m15.rows,at,durations.m15),raw3=makeRaw(ds.m3.rows,at,durations.m3);
+    const ptr=pointers[symbol];
+    for(const frame of ['h4','m15','m3'])while(ptr[frame]<ds[frame].rows.length&&Number(ds[frame].rows[ptr[frame]][0])+durations[frame]<=at)ptr[frame]++;
+    const raw4=ds.h4.rows.slice(Math.max(0,ptr.h4-100),ptr.h4).reverse();
+    const raw15=ds.m15.rows.slice(Math.max(0,ptr.m15-100),ptr.m15).reverse();
+    const raw3=ds.m3.rows.slice(Math.max(0,ptr.m3-100),ptr.m3).reverse();
     if(raw4.length<30||raw15.length<30||raw3.length<30)continue;
     const signal=engine.evaluateStrategy(symbol,raw4,raw15,raw3);
     const bar={o:+item.bar[1],h:+item.bar[2],l:+item.bar[3],c:+item.bar[4]};
