@@ -106,7 +106,7 @@ function analyzeMomentum(bars){
  const volumeSma=sma(volumes,20),rvol=volumeSma>0?volumes.at(-1)/volumeSma:null;
  const currentHist=hist.at(-1);
  return {ready:true,macd:{fast:13,slow:34,signal:9,dif:macd.dif.at(-1),dea:macd.dea.at(-1),hist:currentHist},
-  divergence:{bearish,bullish},rsi14:rsi(closes,14),ma10,ma10Signal,ma10Slow,fastDirection,
+  divergence:{bearish,bullish},rsi14:rsi(closes,14),ma10,ma10Slow,fastDirection,
   relativeVolume:rvol,atr:atrNow};
 }
 function momentumAllowsEntry(direction,m4,m15,m3){
