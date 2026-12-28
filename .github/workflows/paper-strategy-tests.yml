@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/run-strategy-engine.mjs'
+      - 'scripts/replay-strategy-lifecycle.mjs'
       - 'scripts/collect-market-context.mjs'
       - 'scripts/run-strategy-loop.mjs'
       - 'strategy-tracker.js'
@@ -31,9 +32,11 @@ permissions:
 jobs:
   paper-strategy-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -54,5 +57,9 @@ jobs:
 
       - name: Test HScan radar scoring and wave lifecycle
         run: HSCAN_RADAR_TEST=1 node scripts/run-hscan-radar-shadow.mjs
+      - name: Compare baseline and patched strategy on 60 days of OKX candles
+        env:
+          TIDE_REPLAY_DAYS: 60
+        run: node scripts/replay-strategy-lifecycle.mjs
 
 # HScan shadow radar logic is covered by the dedicated unit-test step above.
