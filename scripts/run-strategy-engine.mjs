@@ -430,13 +430,12 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(!leftProbeBreakevenExit('left',null,'short',99.9,100))throw new Error('left short breakeven exit test failed');
  if(leftProbeBreakevenExit('left','long','long',100.1,100))throw new Error('confirmed 15M trend must retain left probe');
  if(leftProbeBreakevenExit('confirmed',null,'long',100.1,100))throw new Error('confirmed position must not use left-probe exit');
- if(shouldOpenAfterManage(true,{direction:'long'},0)!==true)throw new Error('paper entry gate failed');
- if(!canOpenSymbolPosition(true,{direction:'long'},0)||canOpenSymbolPosition(true,{direction:'short'},1))throw new Error('per-symbol one-position gate failed');
+ if(!canOpenSymbolPosition(true,{direction:'long'},0))throw new Error('paper entry gate failed');
+ if(canOpenSymbolPosition(true,{direction:'short'},1))throw new Error('same symbol must not have two open positions');
  if(!canOpenSymbolPosition(true,{direction:'long'},0))throw new Error('BTC should open in its own pool');
  if(!canOpenSymbolPosition(true,{direction:'short'},0))throw new Error('ETH should open independently while BTC is open');
  if(!canOpenSymbolPosition(true,{direction:'long'},0))throw new Error('WLD should open independently while BTC and ETH are open');
- if(shouldOpenAfterManage(true,{direction:'long'},2)!==false)throw new Error('multiple global open positions must block all new symbols');
- if(shouldOpenAfterManage(false,{direction:'long'},0)!==false)throw new Error('paper disabled gate failed');
+ if(canOpenSymbolPosition(false,{direction:'long'},0))throw new Error('paper disabled gate failed');
  console.log('PASS: SMA7/SMA30, 15m confirmed/weakening/invalidated state machine, 4H two-candle reversal confirmation, left/confirmed 15m invalidation exits, monotonic rolling 15m structure stop, no 3m full-position exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, independent BTC/ETH/WLD pools, per-symbol DB-locked single-position gates, paper-only gate');
 }else if(process.env.TIDE_STRATEGY_LIVE_TEST==='1'){(async()=>{for(const symbol of SYMBOLS){const inst=symbol+'-USDT-SWAP';const [c4,c15,c3]=await Promise.all([okx('/api/v5/market/candles?instId='+inst+'&bar=4H&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=15m&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=3m&limit=100')]);console.log(JSON.stringify(evaluateStrategy(symbol,c4,c15,c3)));}})().catch(e=>{console.error(e);process.exitCode=1;});}else if(process.env.TIDE_RISK_ONLY==='1')riskOnlyMain().catch(e=>{console.error(e);process.exitCode=1;});else main().catch(e=>{console.error(e);process.exitCode=1;});
 
