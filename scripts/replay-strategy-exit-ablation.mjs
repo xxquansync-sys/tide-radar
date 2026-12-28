@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 
 const BASELINE_COMMIT = 'a71ebe177b9207541655d7e2ce70bf0ab60cad7a';
 const DAYS = Number(process.env.TIDE_REPLAY_DAYS || 60);
+// Includes the position-aware 15m structural state machine from run-strategy-engine.mjs.
 const SYMBOLS = ['BTC','ETH','WLD'];
 const FEE = 0.0005, LEVERAGE = 100, PLAN_MARGIN = 10000;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
