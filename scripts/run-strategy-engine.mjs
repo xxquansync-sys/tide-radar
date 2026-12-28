@@ -118,6 +118,13 @@ function allocationForStage(stage){
 function signalStateForStage(stage){
  return stage==='confirmed'?'confirmed':'candidate';
 }
+function isSignalConsumed(signalRow,priorTradeCount=0){
+ return signalRow?.signal_state==='opened'||priorTradeCount>0;
+}
+function weightedAverageEntry(currentEntry,remainingQty,addPrice,addQty){
+ if(!(currentEntry>0&&remainingQty>0&&addPrice>0&&addQty>0))return null;
+ return (currentEntry*remainingQty+addPrice*addQty)/(remainingQty+addQty);
+}
 
 async function loadMarketContext(symbol){
 const metrics=['open_interest_usd','funding_rate','long_short_account_ratio','spot_taker_net_volume','swap_taker_net_volume'];
@@ -250,7 +257,8 @@ async function addConfirmedPosition(trade,signal,signalId){
  if(!(price>0)||!(oldQty>0)||!(oldRemaining>0))return false;
  const addQty=CONFIRM_ADD_NOTIONAL/price,totalQty=oldQty+addQty,newRemaining=oldRemaining+addQty,fee=price*addQty*FEE_RATE;
  // Cost basis must use the live remaining quantity, not units already realized by a prior partial close.
- const avgEntry=(Number(trade.entry_price)*oldRemaining+price*addQty)/newRemaining;
+ const avgEntry=weightedAverageEntry(Number(trade.entry_price),oldRemaining,price,addQty);
+ if(!(avgEntry>0))return false;
  const newRealized=Number(trade.realized_pnl_usd||0)-fee;
  const protectionPrice=Number(trade.tp_stage||0)>=1?profitProtectionPrice(trade.direction,avgEntry,newRemaining,newRealized):null;
  const snapshot={...trade.entry_snapshot,positionStage:'confirmed',confirmedAt:iso(),confirmationSnapshot:signal,addPrice:price,addQuantity:addQty,profitProtectionPrice:protectionPrice};
@@ -280,12 +288,12 @@ async function scanSymbol(symbol,paperEnabled){
   await db('strategy_trades','trade_key=eq.'+encodeURIComponent(trade.trade_key),{method:'PATCH',body:{mark_price:signal.price,updated_at:iso(),...excursionPatch(trade,signal.price)},prefer:'return=minimal'});
  }
  const allOpen=await db('strategy_trades','select=id&status=eq.open&limit=2');
- let signalConsumed=signalRow?.signal_state==='opened';
- if(!signalConsumed&&signalRow?.id){
+ let priorTradeCount=0;
+ if(signalRow?.id&&signalRow.signal_state!=='opened'){
   const priorTrade=await db('strategy_trades','select=id&signal_id=eq.'+encodeURIComponent(signalRow.id)+'&limit=1');
-  signalConsumed=priorTrade.length>0;
+  priorTradeCount=priorTrade.length;
  }
- if(!signalConsumed&&shouldOpenAfterManage(paperEnabled,signal,allOpen.length))await openTrade(signal,signalRow?.id);
+ if(!isSignalConsumed(signalRow,priorTradeCount)&&shouldOpenAfterManage(paperEnabled,signal,allOpen.length))await openTrade(signal,signalRow?.id);
  return signal;
 }
 
@@ -340,11 +348,15 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  const sustainedBreak=[...rising,...Array.from({length:8},(_,i)=>({c:139-(i+1)*3}))];
  if(confirmedTrendInvalid(oneBarBreak,'long',2))throw new Error('single 15m bar must not invalidate confirmed trend');
  if(!confirmedTrendInvalid(sustainedBreak,'long',2))throw new Error('two-bar 15m confirmed trend invalidation test failed');
+ const falling=[...rising].reverse(),oneShortBreak=[...falling,{c:160}],sustainedShortBreak=[...falling,...Array.from({length:8},(_,i)=>({c:101+(i+1)*3}))];
+ if(confirmedTrendInvalid(oneShortBreak,'short',2))throw new Error('single 3m/15m short-side bar must not invalidate trend');
+ if(!confirmedTrendInvalid(sustainedShortBreak,'short',2))throw new Error('two-bar short-side trend invalidation test failed');
  if(signalStateForStage('left')!=='candidate'||signalStateForStage('confirmed')!=='confirmed')throw new Error('strategy_signals state constraint compatibility test failed');
+ if(!isSignalConsumed({signal_state:'opened'},0)||!isSignalConsumed({signal_state:'confirmed'},1)||isSignalConsumed({signal_state:'confirmed'},0))throw new Error('same-signal re-entry guard test failed');
  const excursion=excursionPatch({entry_price:100,direction:'long',max_favorable_pct:0,max_adverse_pct:0},102);
  if(excursion.max_favorable_pct!==2||excursion.max_adverse_pct!==0)throw new Error('long MFE/MAE persistence test failed');
  const addOldRemaining=80,addPrice=120,addQty=80;
- const weighted=(100*addOldRemaining+addPrice*addQty)/(addOldRemaining+addQty);
+ const weighted=weightedAverageEntry(100,addOldRemaining,addPrice,addQty);
  if(weighted!==110)throw new Error('remaining-quantity weighted-average entry test failed');
  const h4Long=sma(vals,7)>=sma(vals,30)?'long':'short';
  if(h4Long!=='long')throw new Error('4H binary long classification failed');
@@ -360,5 +372,5 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(shouldOpenAfterManage(true,{direction:'long'},0)!==true)throw new Error('paper entry gate failed');
  if(shouldOpenAfterManage(true,{direction:'short'},1)!==false)throw new Error('single global position gate failed');
  if(shouldOpenAfterManage(false,{direction:'long'},0)!==false)throw new Error('paper disabled gate failed');
- console.log('PASS: SMA7/SMA30, 15m/3m two-close trend exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, valid signal states, signal consumption, MFE/MAE, one-global-position gate, paper-only gate, BTC/ETH/WLD scope');
+ console.log('PASS: SMA7/SMA30, long/short 15m/3m two-close trend exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, valid signal states, same-signal re-entry guard, MFE/MAE, one-global-position gate, paper-only gate, BTC/ETH/WLD scope');
 }else if(process.env.TIDE_STRATEGY_LIVE_TEST==='1'){(async()=>{for(const symbol of SYMBOLS){const inst=symbol+'-USDT-SWAP';const [c4,c15,c3]=await Promise.all([okx('/api/v5/market/candles?instId='+inst+'&bar=4H&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=15m&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=3m&limit=100')]);console.log(JSON.stringify(evaluateStrategy(symbol,c4,c15,c3)));}})().catch(e=>{console.error(e);process.exitCode=1;});}else if(process.env.TIDE_RISK_ONLY==='1')riskOnlyMain().catch(e=>{console.error(e);process.exitCode=1;});else main().catch(e=>{console.error(e);process.exitCode=1;});
