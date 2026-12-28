@@ -1,0 +1,29 @@
+name: Strategy validation
+
+on:
+  push:
+    branches:
+      - release/strategy-global-single-position-20261228
+  pull_request:
+    paths:
+      - 'scripts/run-strategy-engine.mjs'
+      - 'supabase/migrations/**'
+      - '.github/workflows/strategy-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check scripts/run-strategy-engine.mjs
+          node --check scripts/run-strategy-loop.mjs
+      - name: Strategy rule tests (no database writes)
+        run: TIDE_STRATEGY_TEST=1 node scripts/run-strategy-engine.mjs
