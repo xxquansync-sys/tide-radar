@@ -27,3 +27,5 @@ jobs:
           node --check scripts/run-strategy-loop.mjs
       - name: Strategy rule tests (no database writes)
         run: TIDE_STRATEGY_TEST=1 node scripts/run-strategy-engine.mjs
+
+# Validation workflow intentionally does not access Supabase or place trades.
