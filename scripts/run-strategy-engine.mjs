@@ -135,8 +135,8 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
  const stopPrice=eligibleDirection==='long'?structureStopLong:eligibleDirection==='short'?structureStopShort:null;
  const trendState15mLong=evaluate15mTrendState(m15,'long');
  const trendState15mShort=evaluate15mTrendState(m15,'short');
- const trendInvalid15m=bias15m==='long'?trendState15mLong.invalidated:trendState15mShort.invalidated;
  const bias15m=ma30Signal.bias;
+ const trendInvalid15m=bias15m==='long'?trendState15mLong.invalidated:trendState15mShort.invalidated;
  const score=(bias15m===t4.direction?1:0)+(bias15m===t3.direction?1:0)+(isBox?(breakout||breakdown?1:0):1);
  const filterReason=eligibleDirection?(eligibleStage==='left'?'15m_ma30_first_close_breakout_left_probe':'15m_ma30_two_close_confirmation'):
   direction&&isBox?'15m_box_filter_waiting_for_range_break':
@@ -418,6 +418,12 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(evaluate15mTrendState(pullbackBars,'long').state==='invalidated')throw new Error('normal pullback must not invalidate 15m trend');
  if(evaluate15mTrendState(breakdownBars,'long').state!=='invalidated')throw new Error('15m structural invalidation test failed');
  if(evaluate15mTrendState(upBars,'short').state==='confirmed')throw new Error('opposite direction must not be confirmed');
+ const toRawCandles=bars=>bars.slice().reverse().map(b=>[String(b.ts),String(b.o),String(b.h),String(b.l),String(b.c),'1','1','1','1']);
+ const oppositeAuxBars=makeBars(Array.from({length:40},(_,i)=>140-i));
+ const runtimeLeft=evaluateStrategy('BTC',toRawCandles(oppositeAuxBars),toRawCandles(makeBars([...Array(30).fill(100),99,101])),toRawCandles(oppositeAuxBars));
+ if(runtimeLeft.direction!=='long'||runtimeLeft.entryStage!=='left')throw new Error('15M MA30 breakout must open left probe even when 4H and 3M auxiliary bias disagree');
+ const runtimeConfirmed=evaluateStrategy('BTC',toRawCandles(oppositeAuxBars),toRawCandles(makeBars([...Array(30).fill(100),99,101,102])),toRawCandles(oppositeAuxBars));
+ if(runtimeConfirmed.direction!=='long'||runtimeConfirmed.entryStage!=='confirmed')throw new Error('15M MA30 second close must confirm entry independent of 4H/3M');
  const firstCrossUp=ma30EntrySignal(makeBars([...Array(30).fill(100),99,101]));
  if(firstCrossUp.direction!=='long'||firstCrossUp.entryStage!=='left')throw new Error('first 15m close above MA30 must create a left probe');
  const confirmedCrossUp=ma30EntrySignal(makeBars([...Array(30).fill(100),99,101,102]));
