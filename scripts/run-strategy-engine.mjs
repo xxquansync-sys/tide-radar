@@ -89,6 +89,14 @@ function excursionPatch(trade,price){
 function twoCandle4hBiasConfirmed(currentBias,previousMa7,previousMa30){
  return currentBias==='long'?previousMa7>=previousMa30:previousMa7<previousMa30;
 }
+function position15mInvalidated(direction,signal){
+ return direction==='long'?signal.trendState15mLong?.state==='invalidated':signal.trendState15mShort?.state==='invalidated';
+}
+function ratchetStructureStop(direction,previous,candidate){
+ if(!(Number.isFinite(candidate)&&candidate>0))return Number.isFinite(previous)&&previous>0?previous:null;
+ if(!(Number.isFinite(previous)&&previous>0))return candidate;
+ return direction==='long'?Math.max(previous,candidate):Math.min(previous,candidate);
+}
 function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
  const h4=parseCandles(raw4h),m15=parseCandles(raw15m),m3=parseCandles(raw3m);
  if(h4.length<30||m15.length<30||m3.length<30)throw new Error('insufficient confirmed candles for 4H/15M/3M MA7/MA30');
@@ -254,10 +262,9 @@ async function processOpenTrade(trade,signal){
  const protection=Number(trade.entry_snapshot?.profitProtectionPrice);
  const oldStop=Number(trade.entry_snapshot?.stopPrice);
  const candidateStop=Number(trade.direction==='long'?signal.structureStopLong:signal.structureStopShort);
- let stop=Number.isFinite(oldStop)&&oldStop>0?oldStop:null;
- const improves=Number.isFinite(candidateStop)&&candidateStop>0&&(stop===null||(trade.direction==='long'?candidateStop>stop:candidateStop<stop));
+ let stop=ratchetStructureStop(trade.direction,oldStop,candidateStop);
+ const improves=stop!==null&&stop!==oldStop;
  if(improves){
-  stop=candidateStop;
   const entrySnapshot={...(trade.entry_snapshot||{}),stopPrice:stop,stopUpdatedAt:iso(),stopSource:'rolling_10_confirmed_15m_structure'};
   await db('strategy_trades','trade_key=eq.'+encodeURIComponent(trade.trade_key),{method:'PATCH',body:{entry_snapshot:entrySnapshot,updated_at:iso()},prefer:'return=minimal'});
   trade={...trade,entry_snapshot:entrySnapshot};
@@ -265,7 +272,7 @@ async function processOpenTrade(trade,signal){
  let reason=null,type='close';
  if(stop!==null&&((dir===1&&price<=stop)||(dir===-1&&price>=stop))){reason='structure_stop';type='stop_loss';}
  else if(signal.bias4h!==undefined&&signal.bias4h!==trade.direction&&signal.bias4hReversalConfirmed===true){reason='4h_bias_reversed_confirmed';type='close';}
- else if(stage!=='left'&&((trade.direction==='long'&&signal.trendState15mLong?.state==='invalidated')||(trade.direction==='short'&&signal.trendState15mShort?.state==='invalidated'))){reason='15m_trend_invalid';type='close';}
+ else if(position15mInvalidated(trade.direction,signal)){reason='15m_trend_invalid';type='close';}
  else if(Number(trade.tp_stage||0)>=1&&Number.isFinite(protection)&&protection>0&&((dir===1&&price<=protection)||(dir===-1&&price>=protection))){reason='post_tp_profit_protection';type='close';}
  else if(leftProbeBreakevenExit(stage,signal.bias15m,trade.direction,price,entry)){reason='left_no_trend_breakeven';type='time_exit';}
  if(!reason){const tp=await processTakeProfit(trade,price);if(tp)return tp;return null;}
@@ -413,6 +420,9 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(evaluate15mTrendState(upBars,'short').state==='confirmed')throw new Error('opposite direction must not be confirmed');
  if(!twoCandle4hBiasConfirmed('long',110,100)||twoCandle4hBiasConfirmed('long',90,100))throw new Error('4H two-candle long bias confirmation failed');
  if(!twoCandle4hBiasConfirmed('short',90,100)||twoCandle4hBiasConfirmed('short',110,100))throw new Error('4H two-candle short bias confirmation failed');
+ if(!position15mInvalidated('long',{trendState15mLong:{state:'invalidated'}})||!position15mInvalidated('short',{trendState15mShort:{state:'invalidated'}}))throw new Error('15M structural invalidation must close left and confirmed positions');
+ if(ratchetStructureStop('long',100,95)!==100||ratchetStructureStop('long',100,105)!==105)throw new Error('long structure stop must only ratchet upward');
+ if(ratchetStructureStop('short',100,105)!==100||ratchetStructureStop('short',100,95)!==95)throw new Error('short structure stop must only ratchet downward');
  if(!leftProbeBreakevenExit('left',null,'long',100.1,100))throw new Error('left long breakeven exit test failed');
  if(!leftProbeBreakevenExit('left',null,'short',99.9,100))throw new Error('left short breakeven exit test failed');
  if(leftProbeBreakevenExit('left','long','long',100.1,100))throw new Error('confirmed 15M trend must retain left probe');
@@ -421,7 +431,7 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(shouldOpenAfterManage(true,{direction:'short'},1)!==false)throw new Error('single global position gate failed');
  if(shouldOpenAfterManage(true,{direction:'long'},2)!==false)throw new Error('multiple global open positions must block all new symbols');
  if(shouldOpenAfterManage(false,{direction:'long'},0)!==false)throw new Error('paper disabled gate failed');
- console.log('PASS: SMA7/SMA30, 15m confirmed/weakening/invalidated state machine, 4H two-candle reversal confirmation, rolling 15m structure stop, no 3m full-position exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, valid signal states, same-signal re-entry guard, MFE/MAE, DB-locked global one-position gate, paper-only gate, BTC/ETH/WLD scope');
+ console.log('PASS: SMA7/SMA30, 15m confirmed/weakening/invalidated state machine, 4H two-candle reversal confirmation, left/confirmed 15m invalidation exits, monotonic rolling 15m structure stop, no 3m full-position exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, valid signal states, same-signal re-entry guard, MFE/MAE, DB-locked global one-position gate, paper-only gate, BTC/ETH/WLD scope');
 }else if(process.env.TIDE_STRATEGY_LIVE_TEST==='1'){(async()=>{for(const symbol of SYMBOLS){const inst=symbol+'-USDT-SWAP';const [c4,c15,c3]=await Promise.all([okx('/api/v5/market/candles?instId='+inst+'&bar=4H&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=15m&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=3m&limit=100')]);console.log(JSON.stringify(evaluateStrategy(symbol,c4,c15,c3)));}})().catch(e=>{console.error(e);process.exitCode=1;});}else if(process.env.TIDE_RISK_ONLY==='1')riskOnlyMain().catch(e=>{console.error(e);process.exitCode=1;});else main().catch(e=>{console.error(e);process.exitCode=1;});
 
 export { evaluateStrategy, parseCandles, sma, nextTakeProfitStep, profitProtectionPrice, leftProbeBreakevenExit, FEE_RATE, MARGIN, LEVERAGE, LEFT_MARGIN, LEFT_NOTIONAL, CONFIRM_ADD_NOTIONAL };
