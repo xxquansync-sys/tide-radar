@@ -1,0 +1,18 @@
+name: Strategy Engine Check
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/run-strategy-engine.mjs"
+      - ".github/workflows/strategy-engine-check.yml"
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check scripts/run-strategy-engine.mjs
+      - run: TIDE_STRATEGY_TEST=1 node scripts/run-strategy-engine.mjs
