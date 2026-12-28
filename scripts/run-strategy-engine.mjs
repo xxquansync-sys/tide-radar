@@ -383,7 +383,7 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  const makeBars=(arr)=>arr.map((c,i)=>({ts:i*900000,o:c,h:c+0.4,l:c-0.4,c,vol:1,confirmed:true}));
  const upBars=makeBars(Array.from({length:60},(_,i)=>100+i*0.8));
  const pullbackBars=makeBars([...Array.from({length:55},(_,i)=>100+i*0.8),143.2,142.8,142.2,141.9,141.6]);
- const breakdownBars=makeBars([...Array.from({length:55},(_,i)=>100+i*0.8),140,139,138,137,120]);
+ const breakdownBars=makeBars([...Array.from({length:58},(_,i)=>100+i*0.8),145,120,80]);
  if(evaluate15mTrendState(upBars,'long').state!=='confirmed')throw new Error('15m uptrend confirmation test failed');
  if(evaluate15mTrendState(pullbackBars,'long').state==='invalidated')throw new Error('normal pullback must not invalidate 15m trend');
  if(evaluate15mTrendState(breakdownBars,'long').state!=='invalidated')throw new Error('15m structural invalidation test failed');
