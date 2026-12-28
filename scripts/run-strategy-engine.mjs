@@ -17,7 +17,7 @@ const MA30_ATR_BUFFER=0.15;
 const MA30_SLOPE_LOOKBACK=6;
 const MA30_MIN_SLOPE_ATR=0.10;
 const TREND_REENTRY_COOLDOWN_MS=60*60*1000;
-const COOLDOWN_EXIT_REASONS=['15m_trend_invalid','structure_stop','left_no_trend_breakeven'];
+const COOLDOWN_EXIT_REASONS=['15m_trend_invalid','4h_direction_lost','structure_stop','left_no_trend_breakeven'];
 
 const iso=()=>new Date().toISOString();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -179,7 +179,7 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
   !directionAligned?'4h_15m_direction_not_aligned':
   !threeMEntry.triggered?threeMEntry.reason:
   '15m_box_filter_waiting_for_range_break';
- return {symbol,direction:eligibleDirection,trendDirection,entryStage:eligibleStage,bias4h:t4.direction,bias4hReversalConfirmed,bias15m,bias3m:t3.direction,
+ return {symbol,direction:eligibleDirection,trendDirection,entryStage,bias4h:t4.direction,bias4hReversalConfirmed,bias15m,bias3m:t3.direction,
   trendState15mLong,trendState15mShort,trendInvalid15m,structureStopLong,structureStopShort,price:last3.c,price3m:last3.c,price15m:last15.c,ma7_4h:h4ma7,ma30_4h:h4ma30,ma7_15m:t15.ma7,ma30_15m:t15.ma30,ma7_3m:t3.ma7,ma30_3m:t3.ma30,isBox,boxHigh,boxLow,breakout,breakdown,atr15m:a15,atr3m:a3,maGapPct,stopPrice,exitReason:trendInvalid15m?'15m_trend_invalid':null,score,candleAt:new Date(last3.ts).toISOString(),candleAt15m:new Date(last15.ts).toISOString(),candleAt4h:new Date(h4.at(-1).ts).toISOString(),entryReady:eligible,threeMEntrySignal:threeMEntry,directionAligned,filterReason,
   ma30EntrySignal:ma30Signal,ma30SlopeAtr:ma30Slope.slopeAtr,ma30SlopeDirection:ma30Slope.direction,ma30BufferAtr:MA30_ATR_BUFFER,entryModel:'4H_MA7_MA30_direction_confluence; 15M_MA30_trend_confirmation; 3M_pullback_reclaim_or_rejection_structure_break'};
 }
@@ -310,6 +310,7 @@ async function processOpenTrade(trade,signal){
  }
  let reason=null,type='close';
  if(stop!==null&&((dir===1&&price<=stop)||(dir===-1&&price>=stop))){reason='structure_stop';type='stop_loss';}
+ else if(signal.bias4h&&signal.bias4h!==trade.direction){reason='4h_direction_lost';type='close';}
  else if(position15mInvalidated(trade.direction,signal)){reason='15m_trend_invalid';type='close';}
  else if(Number(trade.tp_stage||0)>=1&&profitProtectionTriggered(trade.direction,price,protection)){reason='post_tp_profit_protection';type='close';}
  else if(leftProbeBreakevenExit(stage,signal.bias15m,trade.direction,price,entry)){reason='left_no_trend_breakeven';type='time_exit';}
@@ -468,8 +469,13 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(ma30EntrySignal(risingBars).direction!=='long'||ma30EntrySignal(risingBars).entryStage!=='confirmed')throw new Error('rising MA30 and buffered closes must confirm long');
  if(ma30EntrySignal(fallingBars).direction!=='short'||ma30EntrySignal(fallingBars).entryStage!=='confirmed')throw new Error('falling MA30 and buffered closes must confirm short');
  const oppositeAuxBars=makeBars(Array.from({length:60},(_,i)=>140-i*0.8));
- const runtimeConfirmed=evaluateStrategy('BTC',toRawCandles(oppositeAuxBars),toRawCandles(risingBars),toRawCandles(oppositeAuxBars));
- if(runtimeConfirmed.direction!=='long'||runtimeConfirmed.entryStage!=='confirmed')throw new Error('15M MA30 trend must remain primary when 4H/3M auxiliary bias disagree');
+ const runtimeMismatch=evaluateStrategy('BTC',toRawCandles(oppositeAuxBars),toRawCandles(risingBars),toRawCandles(oppositeAuxBars));
+ if(runtimeMismatch.direction!==null||runtimeMismatch.filterReason!=='4h_15m_direction_not_aligned')throw new Error('4H and 15M opposite directions must block entry');
+ const rising3mEntryBars=makeBars([...Array.from({length:58},(_,i)=>100+i*0.8),143.0,144.8]);
+ rising3mEntryBars[58]={...rising3mEntryBars[58],o:144.0,h:144.1,l:142.8};
+ rising3mEntryBars[59]={...rising3mEntryBars[59],o:143.2,h:145.0,l:143.1};
+ const runtimeAligned=evaluateStrategy('BTC',toRawCandles(risingBars),toRawCandles(risingBars),toRawCandles(rising3mEntryBars));
+ if(runtimeAligned.direction!=='long'||runtimeAligned.entryStage!=='confirmed'||!runtimeAligned.threeMEntrySignal.triggered)throw new Error('aligned 4H/15M with 3M pullback reclaim must trigger long entry');
  if(evaluateStrategy('BTC',toRawCandles(oppositeAuxBars),toRawCandles(flatBars),toRawCandles(oppositeAuxBars)).direction!==null)throw new Error('flat 15M MA30 must suppress entry');
  if(!profitProtectionTriggered('long',100.05,100)||profitProtectionTriggered('long',100.2,100))throw new Error('long early profit-protection buffer test failed');
  if(!profitProtectionTriggered('short',99.95,100)||profitProtectionTriggered('short',99.8,100))throw new Error('short early profit-protection buffer test failed');
