@@ -97,10 +97,11 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
  const stopPrice=direction==='long'?Math.min(...swing.map(x=>x.l))-a15*0.25:direction==='short'?Math.max(...swing.map(x=>x.h))+a15*0.25:null;
  let exitReason=null;
  const trendInvalid15m=confirmedTrendInvalid(m15,t4.direction,2);
+ const trendInvalid3mLong=confirmedTrendInvalid(m3,'long',2);
+ const trendInvalid3mShort=confirmedTrendInvalid(m3,'short',2);
  if(trendInvalid15m)exitReason='15m_trend_invalid';
- if(t3.direction==='long'&&t15.direction==='long'&&t3.ma7<t3.ma30)exitReason='3m_ma_reverse';
- if(t3.direction==='short'&&t15.direction==='short'&&t3.ma7>t3.ma30)exitReason='3m_ma_reverse';
- return {symbol,direction,entryStage,bias4h:t4.direction,bias15m:t15.direction,bias3m:t3.direction,trendInvalid15m,price:last3.c,price15m:last15.c,ma7_4h:t4.ma7,ma30_4h:t4.ma30,ma7_15m:t15.ma7,ma30_15m:t15.ma30,ma7_3m:t3.ma7,ma30_3m:t3.ma30,isBox,boxHigh,boxLow,breakout,breakdown,atr15m:a15,atr3m:a3,maGapPct,stopPrice,exitReason,score:(t4.direction?1:0)+(t15.direction===t4.direction?1:0)+(t3.direction===t4.direction?1:0)+(isBox?(breakout||breakdown?1:0):1),candleAt:new Date(last3.ts).toISOString(),candleAt15m:new Date(last15.ts).toISOString(),candleAt4h:new Date(h4.at(-1).ts).toISOString(),entryReady:Boolean(direction),filterReason:direction?(entryStage==='left'?'left_side_probe': 'confirmed_entry'):t15.direction!==t4.direction?'15m_not_aligned':isBox&&!boxAllows?'15m_box_waiting_for_breakout':t3.direction!==t4.direction?'3m_not_aligned':'3m_waiting_for_pullback_reclaim'};
+ if((t4.direction==='long'&&trendInvalid3mLong)||(t4.direction==='short'&&trendInvalid3mShort))exitReason='3m_ma_reverse';
+ return {symbol,direction,entryStage,bias4h:t4.direction,bias15m:t15.direction,bias3m:t3.direction,trendInvalid15m,trendInvalid3mLong,trendInvalid3mShort,price:last3.c,price15m:last15.c,ma7_4h:t4.ma7,ma30_4h:t4.ma30,ma7_15m:t15.ma7,ma30_15m:t15.ma30,ma7_3m:t3.ma7,ma30_3m:t3.ma30,isBox,boxHigh,boxLow,breakout,breakdown,atr15m:a15,atr3m:a3,maGapPct,stopPrice,exitReason,score:(t4.direction?1:0)+(t15.direction===t4.direction?1:0)+(t3.direction===t4.direction?1:0)+(isBox?(breakout||breakdown?1:0):1),candleAt:new Date(last3.ts).toISOString(),candleAt15m:new Date(last15.ts).toISOString(),candleAt4h:new Date(h4.at(-1).ts).toISOString(),entryReady:Boolean(direction),filterReason:direction?(entryStage==='left'?'left_side_probe': 'confirmed_entry'):t15.direction!==t4.direction?'15m_not_aligned':isBox&&!boxAllows?'15m_box_waiting_for_breakout':t3.direction!==t4.direction?'3m_not_aligned':'3m_waiting_for_pullback_reclaim'};
 }
 function key(prefix,symbol,stamp){return prefix+':'+symbol+':'+stamp;}
 function shouldOpenAfterManage(paperEnabled,signal,globalOpenCount){
@@ -113,6 +114,9 @@ function leftProbeBreakevenExit(stage,bias15m,direction,price,entry){
 }
 function allocationForStage(stage){
  return stage==='confirmed'?{margin:MARGIN,notional:NOTIONAL,positionStage:'confirmed'}:{margin:LEFT_MARGIN,notional:LEFT_NOTIONAL,positionStage:'left'};
+}
+function signalStateForStage(stage){
+ return stage==='confirmed'?'confirmed':'candidate';
 }
 
 async function loadMarketContext(symbol){
@@ -219,7 +223,7 @@ async function processOpenTrade(trade,signal){
  else if(signal.trendInvalid15m===true&&stage!=='left'){reason='15m_trend_invalid';type='close';}
  else if(Number(trade.tp_stage||0)>=1&&Number.isFinite(protection)&&protection>0&&((dir===1&&price<=protection)||(dir===-1&&price>=protection))){reason='post_tp_profit_protection';type='close';}
  else if(leftProbeBreakevenExit(stage,signal.bias15m,trade.direction,price,entry)){reason='left_no_trend_breakeven';type='time_exit';}
- else if(signal.bias3m&&signal.bias3m!==trade.direction){reason='3m_ma_reverse';type='close';}
+ else if((trade.direction==='long'&&signal.trendInvalid3mLong===true)||(trade.direction==='short'&&signal.trendInvalid3mShort===true)){reason='3m_ma_reverse';type='close';}
  if(!reason){const tp=await processTakeProfit(trade,price);if(tp)return tp;return null;}
  const qty=remaining,gross=(price-entry)*dir*qty,fee=price*qty*FEE_RATE,net=gross-fee,newRealized=Number(trade.realized_pnl_usd||0)+net;
  await logEvent(trade,type,price,qty,gross,fee,0,{reason,stop_price:stop||null},reason);
@@ -266,7 +270,7 @@ async function scanSymbol(symbol,paperEnabled){
  ]);
  const signal=evaluateStrategy(symbol,c4,c15,c3);
  const signalKey=key(VERSION+':'+(signal.entryStage||'watch')+':'+(signal.direction||'none'),symbol,signal.candleAt);
- const inserted=await db('strategy_signals','on_conflict=signal_key',{method:'POST',body:{signal_key:signalKey,symbol,direction:signal.direction||signal.bias4h||signal.bias15m||signal.bias3m||'long',signal_class:signal.entryStage==='left'?'ma_mtf_left_probe':signal.entryStage==='confirmed'?'ma_mtf_confirmed_entry':'ma_mtf_watch',signal_state:signal.entryStage==='left'?'early_candidate':signal.entryStage==='confirmed'?'confirmed':'candidate',signal_at:iso(),reference_price:signal.price,score:signal.score,features:signal,rule_version:VERSION,source_quality:'complete'},prefer:'resolution=ignore-duplicates,return=representation'});
+ const inserted=await db('strategy_signals','on_conflict=signal_key',{method:'POST',body:{signal_key:signalKey,symbol,direction:signal.direction||signal.bias4h||signal.bias15m||signal.bias3m||'long',signal_class:signal.entryStage==='left'?'ma_mtf_left_probe':signal.entryStage==='confirmed'?'ma_mtf_confirmed_entry':'ma_mtf_watch',signal_state:signalStateForStage(signal.entryStage),signal_at:iso(),reference_price:signal.price,score:signal.score,features:signal,rule_version:VERSION,source_quality:'complete'},prefer:'resolution=ignore-duplicates,return=representation'});
  const signalRow=inserted[0]||(await db('strategy_signals','signal_key=eq.'+encodeURIComponent(signalKey)))[0];
  const openForSymbol=await db('strategy_trades','select=*&symbol=eq.'+symbol+'&status=eq.open&order=opened_at.asc');
  for(const trade of openForSymbol){
@@ -336,6 +340,7 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  const sustainedBreak=[...rising,...Array.from({length:8},(_,i)=>({c:139-(i+1)*3}))];
  if(confirmedTrendInvalid(oneBarBreak,'long',2))throw new Error('single 15m bar must not invalidate confirmed trend');
  if(!confirmedTrendInvalid(sustainedBreak,'long',2))throw new Error('two-bar 15m confirmed trend invalidation test failed');
+ if(signalStateForStage('left')!=='candidate'||signalStateForStage('confirmed')!=='confirmed')throw new Error('strategy_signals state constraint compatibility test failed');
  const excursion=excursionPatch({entry_price:100,direction:'long',max_favorable_pct:0,max_adverse_pct:0},102);
  if(excursion.max_favorable_pct!==2||excursion.max_adverse_pct!==0)throw new Error('long MFE/MAE persistence test failed');
  const addOldRemaining=80,addPrice=120,addQty=80;
@@ -355,5 +360,5 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(shouldOpenAfterManage(true,{direction:'long'},0)!==true)throw new Error('paper entry gate failed');
  if(shouldOpenAfterManage(true,{direction:'short'},1)!==false)throw new Error('single global position gate failed');
  if(shouldOpenAfterManage(false,{direction:'long'},0)!==false)throw new Error('paper disabled gate failed');
- console.log('PASS: SMA7/SMA30, 15m two-close trend exit, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, signal consumption, MFE/MAE, one-global-position gate, paper-only gate, BTC/ETH/WLD scope');
+ console.log('PASS: SMA7/SMA30, 15m/3m two-close trend exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, valid signal states, signal consumption, MFE/MAE, one-global-position gate, paper-only gate, BTC/ETH/WLD scope');
 }else if(process.env.TIDE_STRATEGY_LIVE_TEST==='1'){(async()=>{for(const symbol of SYMBOLS){const inst=symbol+'-USDT-SWAP';const [c4,c15,c3]=await Promise.all([okx('/api/v5/market/candles?instId='+inst+'&bar=4H&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=15m&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=3m&limit=100')]);console.log(JSON.stringify(evaluateStrategy(symbol,c4,c15,c3)));}})().catch(e=>{console.error(e);process.exitCode=1;});}else if(process.env.TIDE_RISK_ONLY==='1')riskOnlyMain().catch(e=>{console.error(e);process.exitCode=1;});else main().catch(e=>{console.error(e);process.exitCode=1;});
