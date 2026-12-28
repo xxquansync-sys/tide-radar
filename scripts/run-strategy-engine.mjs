@@ -570,7 +570,7 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  const oppositeAuxBars=makeBars(Array.from({length:60},(_,i)=>140-i*0.8));
  const runtimeMismatch=evaluateStrategy('BTC',toRawCandles(oppositeAuxBars),toRawCandles(risingBars),toRawCandles(oppositeAuxBars));
  if(runtimeMismatch.direction!==null||runtimeMismatch.filterReason!=='4h_15m_direction_not_aligned')throw new Error('4H and 15M opposite directions must block entry');
- const rising3mEntryBars=makeBars([...Array.from({length:58},(_,i)=>100+i*0.8+(i%3===0?-0.55:i%3===1?0.2:0.35)),143.0,144.8]);
+ const rising3mEntryBars=makeBars([...Array.from({length:58},(_,i)=>100+i*0.8+(i%3===0?-0.8:i%3===1?0.3:1.3)),143.0,144.8]);
  rising3mEntryBars[58]={...rising3mEntryBars[58],o:144.0,h:144.1,l:142.8};
  rising3mEntryBars[59]={...rising3mEntryBars[59],o:143.2,h:145.0,l:143.1};
  const runtimeAligned=evaluateStrategy('BTC',toRawCandles(risingBars),toRawCandles(risingBars),toRawCandles(rising3mEntryBars));
