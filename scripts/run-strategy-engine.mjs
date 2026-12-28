@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 const OKX='https://www.okx.com';
 const BASE=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
 const KEY=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
-const VERSION='hscan-mtf-ma7-ma30-v4-global-single-position';
-const PREVIOUS_VERSION='hscan-mtf-ma7-ma30-v3-left20-right80';
+const VERSION='hscan-mtf-ma7-ma30-v5-independent-symbol-pools';
+const PREVIOUS_VERSIONS=['hscan-mtf-ma7-ma30-v3-left20-right80','hscan-mtf-ma7-ma30-v4-global-single-position'];
 const SYMBOLS=['BTC','ETH','WLD'];
 const MARGIN=10000, LEVERAGE=100, NOTIONAL=MARGIN*LEVERAGE;
 const LEFT_MARGIN=MARGIN*0.20, CONFIRM_ADD_MARGIN=MARGIN*0.80;
 const LEFT_NOTIONAL=LEFT_MARGIN*LEVERAGE, CONFIRM_ADD_NOTIONAL=CONFIRM_ADD_MARGIN*LEVERAGE;
-const MAX_OPEN_POSITIONS=1;
+const MAX_OPEN_POSITIONS_PER_SYMBOL=1;
+const INITIAL_CAPITAL_PER_SYMBOL=10000;
 const FEE_RATE=.0005;
 const BOX_LOOKBACK=20;
 
@@ -87,7 +88,9 @@ function excursionPatch(trade,price){
   max_adverse_pct:Math.max(Number(trade.max_adverse_pct)||0,Math.max(0,-move))
  };
 }
-function isCompatibleRuleVersion(version){return version===VERSION||version===PREVIOUS_VERSION;}
+function isCompatibleRuleVersion(version){return version===VERSION||PREVIOUS_VERSIONS.includes(version);}
+function canOpenSymbolPosition(paperEnabled,signal,symbolOpenCount){return paperEnabled&&Boolean(signal.direction)&&symbolOpenCount<MAX_OPEN_POSITIONS_PER_SYMBOL;}
+function accountPoolConfig(symbol){return {symbol,initialCapitalUsd:INITIAL_CAPITAL_PER_SYMBOL,leverage:LEVERAGE,plannedMarginUsd:MARGIN,plannedNotionalUsd:NOTIONAL};}
 function twoCandle4hBiasConfirmed(currentBias,previousMa7,previousMa30){
  return currentBias==='long'?previousMa7>=previousMa30:previousMa7<previousMa30;
 }
@@ -287,23 +290,23 @@ async function processOpenTrade(trade,signal){
 }
 async function openTrade(signal,signalId){
  const lockToken=randomUUID();
- const acquired=await rpc('acquire_strategy_position_guard',{p_owner_token:lockToken,p_ttl_seconds:60});
+ const acquired=await rpc('acquire_strategy_symbol_position_guard',{p_symbol:signal.symbol,p_owner_token:lockToken,p_ttl_seconds:60});
  if(acquired!==true)return null;
  try{
-  // Recheck inside the database-backed global mutex. BTC, ETH and WLD share this one slot.
-  const existingOpen=await db('strategy_trades','select=id,symbol&status=eq.open&limit=1');
+  // Each symbol has its own mutex and its own single-position limit.
+  const existingOpen=await db('strategy_trades','select=id&symbol=eq.'+encodeURIComponent(signal.symbol)+'&status=eq.open&limit=1');
   if(existingOpen.length)return null;
   const opened=iso(),price=signal.price,allocation=allocationForStage(signal.entryStage),qty=allocation.notional/price,tradeKey=key('paper',signal.symbol,randomUUID()),fee=price*qty*FEE_RATE;
-  const snapshot={...signal,positionStage:allocation.positionStage,stopPrice:signal.stopPrice,entryReason:allocation.positionStage==='left'?'left-side 20% probe; 4H bias + early 15M MA positioning + 3M pullback reclaim':'15M trend confirmed on first eligible entry; full planned position'};
+  const snapshot={...signal,capitalPoolSymbol:signal.symbol,initialCapitalPoolUsd:INITIAL_CAPITAL_PER_SYMBOL,positionStage:allocation.positionStage,stopPrice:signal.stopPrice,entryReason:allocation.positionStage==='left'?'left-side 20% probe; 4H bias + early 15M MA positioning + 3M pullback reclaim':'15M trend confirmed on first eligible entry; full planned position'};
   const rows=await db('strategy_trades','on_conflict=trade_key',{method:'POST',body:{trade_key:tradeKey,signal_id:signalId,symbol:signal.symbol,contract:signal.symbol+'-USDT-SWAP',direction:signal.direction,status:'open',leverage:LEVERAGE,margin_usd:allocation.margin,notional_usd:allocation.notional,quantity:qty,remaining_quantity:qty,entry_price:price,mark_price:price,fees_usd:fee,realized_pnl_usd:-fee,opened_at:opened,strategy_version:VERSION,entry_snapshot:snapshot},prefer:'resolution=ignore-duplicates,return=representation'});
   const trade=rows[0];if(!trade)return null;
-  await logEvent(trade,'open',price,qty,0,fee,qty,{signal,position_stage:allocation.positionStage,margin_usd:allocation.margin,notional_usd:allocation.notional,fee_estimate:true},'open');
+  await logEvent(trade,'open',price,qty,0,fee,qty,{signal,position_stage:allocation.positionStage,capital_pool_symbol:signal.symbol,initial_capital_pool_usd:INITIAL_CAPITAL_PER_SYMBOL,margin_usd:allocation.margin,notional_usd:allocation.notional,fee_estimate:true},'open');
   const isLeft=allocation.positionStage==='left';
-  await insertAlert({alert_key:key('alert',tradeKey,'open'),trade_id:trade.id,signal_id:signalId,symbol:trade.symbol,direction:trade.direction,alert_type:'open',title:(isLeft?'左侧试仓 ':'趋势确认入场 ')+trade.symbol+' '+(trade.direction==='long'?'做多':'做空'),detail:isLeft?'左侧20%试仓 · 保证金 $2,000 · 名义仓位 $200,000 · 等待15M趋势确认':'趋势已确认 · 初始直接投入100%计划仓位 · 保证金 $10,000 · 名义仓位 $1,000,000',price,occurred_at:opened,metadata:{trade_key:tradeKey,rule_version:VERSION,position_stage:allocation.positionStage,stop_price:signal.stopPrice}});
+  await insertAlert({alert_key:key('alert',tradeKey,'open'),trade_id:trade.id,signal_id:signalId,symbol:trade.symbol,direction:trade.direction,alert_type:'open',title:(isLeft?'左侧试仓 ':'趋势确认入场 ')+trade.symbol+' '+(trade.direction==='long'?'做多':'做空'),detail:isLeft?'左侧20%试仓 · '+signal.symbol+'独立资金池 · 保证金 $2,000 · 名义仓位 $200,000':'趋势已确认 · '+signal.symbol+'独立资金池 · 保证金 $10,000 · 名义仓位 $1,000,000',price,occurred_at:opened,metadata:{trade_key:tradeKey,rule_version:VERSION,capital_pool_symbol:signal.symbol,initial_capital_pool_usd:INITIAL_CAPITAL_PER_SYMBOL,position_stage:allocation.positionStage,stop_price:signal.stopPrice}});
   if(signalId)await db('strategy_signals','id=eq.'+encodeURIComponent(signalId),{method:'PATCH',body:{signal_state:'opened'},prefer:'return=minimal'});
   return trade;
  }finally{
-  await rpc('release_strategy_position_guard',{p_owner_token:lockToken});
+  await rpc('release_strategy_symbol_position_guard',{p_symbol:signal.symbol,p_owner_token:lockToken});
  }
 }
 async function addConfirmedPosition(trade,signal,signalId){
@@ -342,13 +345,13 @@ async function scanSymbol(symbol,paperEnabled){
   if(!exit&&trade.status==='open'&&signal.entryStage==='confirmed')await addConfirmedPosition(trade,signal,signalRow?.id);
   await db('strategy_trades','trade_key=eq.'+encodeURIComponent(trade.trade_key),{method:'PATCH',body:{mark_price:signal.price,updated_at:iso(),...excursionPatch(trade,signal.price)},prefer:'return=minimal'});
  }
- const allOpen=await db('strategy_trades','select=id&status=eq.open&limit=2');
+ const symbolOpenCount=openForSymbol.filter(t=>t.status==='open').length;
  let priorTradeCount=0;
  if(signalRow?.id&&signalRow.signal_state!=='opened'){
   const priorTrade=await db('strategy_trades','select=id&signal_id=eq.'+encodeURIComponent(signalRow.id)+'&limit=1');
   priorTradeCount=priorTrade.length;
  }
- if(!isSignalConsumed(signalRow,priorTradeCount)&&shouldOpenAfterManage(paperEnabled,signal,allOpen.length))await openTrade(signal,signalRow?.id);
+ if(!isSignalConsumed(signalRow,priorTradeCount)&&canOpenSymbolPosition(paperEnabled,signal,symbolOpenCount))await openTrade(signal,signalRow?.id);
  return signal;
 }
 
@@ -372,7 +375,7 @@ for(const symbol of SYMBOLS){try{results[symbol]=await riskCheckSymbol(symbol);}
 console.log(JSON.stringify({mode:'risk-only',results,errors}));
 if(Object.keys(errors).length)process.exitCode=1;
 }
-async function main(){if(!BASE||!KEY)throw new Error('Missing Supabase secrets');const started=Date.now(),results={},errors={};const cfg=(await db('strategy_engine_state','engine_key=eq.hscan-paper&limit=1'))[0]||{};if(cfg.enabled===true&&cfg.mode==='paper'&&!isCompatibleRuleVersion(cfg.metadata?.rule_version))throw new Error('Refusing to run: engine rule_version does not match this script');const paperEnabled=cfg.enabled===true&&cfg.mode==='paper';if(!paperEnabled){console.log(JSON.stringify({version:VERSION,paperEnabled:false,skipped:true,reason:'engine disabled; no legacy signals or scans written'}));return;}for(const symbol of SYMBOLS){try{results[symbol]=await scanSymbol(symbol,paperEnabled);}catch(e){errors[symbol]=String(e.message||e);console.error(symbol,errors[symbol]);}await sleep(250);}const runKey='strategy:'+Math.floor(started/30000);await db('strategy_scan_runs','on_conflict=run_key',{method:'POST',body:{run_key:runKey,started_at:new Date(started).toISOString(),completed_at:iso(),symbols:SYMBOLS,results,errors,rule_version:VERSION},prefer:'resolution=ignore-duplicates,return=minimal'});await db('strategy_engine_state','engine_key=eq.hscan-paper',{method:'PATCH',body:{last_scan_at:iso(),last_success_at:Object.keys(results).length?iso():null,last_error:Object.keys(errors).length?JSON.stringify(errors):null,updated_at:iso(),metadata:{symbols:SYMBOLS,leverage:100,initial_virtual_capital_usd:10000,virtual_margin_usd_default:10000,virtual_notional_usd_default:1000000,max_open_positions:1,mode:'paper',rule_version:VERSION,scan_interval:'30s',real_orders:false,strategy:'4H binary MA7-vs-MA30; left-side 20% probe; confirmed 15M trend adds 80%; 3M pullback reclaim; 15M box filter; staged TP at 50/100/200% margin ROI closing 20/30/remaining 50%'}},prefer:'return=minimal'});console.log(JSON.stringify({version:VERSION,paperEnabled,results,errors}));if(Object.keys(results).length!==SYMBOLS.length)process.exitCode=1;}
+async function main(){if(!BASE||!KEY)throw new Error('Missing Supabase secrets');const started=Date.now(),results={},errors={};const cfg=(await db('strategy_engine_state','engine_key=eq.hscan-paper&limit=1'))[0]||{};if(cfg.enabled===true&&cfg.mode==='paper'&&!isCompatibleRuleVersion(cfg.metadata?.rule_version))throw new Error('Refusing to run: engine rule_version does not match this script');const paperEnabled=cfg.enabled===true&&cfg.mode==='paper';if(!paperEnabled){console.log(JSON.stringify({version:VERSION,paperEnabled:false,skipped:true,reason:'engine disabled; no legacy signals or scans written'}));return;}for(const symbol of SYMBOLS){try{results[symbol]=await scanSymbol(symbol,paperEnabled);}catch(e){errors[symbol]=String(e.message||e);console.error(symbol,errors[symbol]);}await sleep(250);}const runKey='strategy:'+Math.floor(started/30000);await db('strategy_scan_runs','on_conflict=run_key',{method:'POST',body:{run_key:runKey,started_at:new Date(started).toISOString(),completed_at:iso(),symbols:SYMBOLS,results,errors,rule_version:VERSION},prefer:'resolution=ignore-duplicates,return=minimal'});await db('strategy_engine_state','engine_key=eq.hscan-paper',{method:'PATCH',body:{last_scan_at:iso(),last_success_at:Object.keys(results).length?iso():null,last_error:Object.keys(errors).length?JSON.stringify(errors):null,updated_at:iso(),metadata:{symbols:SYMBOLS,leverage:100,initial_virtual_capital_usd:10000,virtual_margin_usd_default:10000,virtual_notional_usd_default:1000000,max_open_positions_per_symbol:1,independent_symbol_accounts:true,initial_capital_per_symbol_usd:INITIAL_CAPITAL_PER_SYMBOL,total_initial_virtual_capital_usd:INITIAL_CAPITAL_PER_SYMBOL*SYMBOLS.length,capital_pools:Object.fromEntries(SYMBOLS.map(symbol=>[symbol,accountPoolConfig(symbol)])),mode:'paper',rule_version:VERSION,scan_interval:'30s',real_orders:false,strategy:'4H binary MA7-vs-MA30; left-side 20% probe; confirmed 15M trend adds 80%; 3M pullback reclaim; 15M box filter; staged TP at 50/100/200% margin ROI closing 20/30/remaining 50%'}},prefer:'return=minimal'});console.log(JSON.stringify({version:VERSION,paperEnabled,results,errors}));if(Object.keys(results).length!==SYMBOLS.length)process.exitCode=1;}
 function simulateTakeProfitStages(initialQty,roiPct){
  let remaining=initialQty,stage=0;
  const closed=[];
@@ -420,7 +423,7 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(evaluate15mTrendState(pullbackBars,'long').state==='invalidated')throw new Error('normal pullback must not invalidate 15m trend');
  if(evaluate15mTrendState(breakdownBars,'long').state!=='invalidated')throw new Error('15m structural invalidation test failed');
  if(evaluate15mTrendState(upBars,'short').state==='confirmed')throw new Error('opposite direction must not be confirmed');
- if(!isCompatibleRuleVersion(VERSION)||!isCompatibleRuleVersion(PREVIOUS_VERSION)||isCompatibleRuleVersion('unknown-version'))throw new Error('rule version upgrade compatibility test failed');
+ if(!isCompatibleRuleVersion(VERSION)||!PREVIOUS_VERSIONS.every(isCompatibleRuleVersion)||isCompatibleRuleVersion('unknown-version'))throw new Error('rule version upgrade compatibility test failed');
  if(!twoCandle4hBiasConfirmed('long',110,100)||twoCandle4hBiasConfirmed('long',90,100))throw new Error('4H two-candle long bias confirmation failed');
  if(!twoCandle4hBiasConfirmed('short',90,100)||twoCandle4hBiasConfirmed('short',110,100))throw new Error('4H two-candle short bias confirmation failed');
  if(!position15mInvalidated('long',{trendState15mLong:{state:'invalidated'}})||!position15mInvalidated('short',{trendState15mShort:{state:'invalidated'}}))throw new Error('15M structural invalidation must close left and confirmed positions');
@@ -431,10 +434,13 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(leftProbeBreakevenExit('left','long','long',100.1,100))throw new Error('confirmed 15M trend must retain left probe');
  if(leftProbeBreakevenExit('confirmed',null,'long',100.1,100))throw new Error('confirmed position must not use left-probe exit');
  if(shouldOpenAfterManage(true,{direction:'long'},0)!==true)throw new Error('paper entry gate failed');
- if(shouldOpenAfterManage(true,{direction:'short'},1)!==false)throw new Error('single global position gate failed');
+ if(!canOpenSymbolPosition(true,{direction:'long'},0)||canOpenSymbolPosition(true,{direction:'short'},1))throw new Error('per-symbol one-position gate failed');
+ if(!canOpenSymbolPosition(true,{direction:'long'},0))throw new Error('BTC should open in its own pool');
+ if(!canOpenSymbolPosition(true,{direction:'short'},0))throw new Error('ETH should open independently while BTC is open');
+ if(!canOpenSymbolPosition(true,{direction:'long'},0))throw new Error('WLD should open independently while BTC and ETH are open');
  if(shouldOpenAfterManage(true,{direction:'long'},2)!==false)throw new Error('multiple global open positions must block all new symbols');
  if(shouldOpenAfterManage(false,{direction:'long'},0)!==false)throw new Error('paper disabled gate failed');
- console.log('PASS: SMA7/SMA30, 15m confirmed/weakening/invalidated state machine, 4H two-candle reversal confirmation, left/confirmed 15m invalidation exits, monotonic rolling 15m structure stop, no 3m full-position exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, valid signal states, same-signal re-entry guard, MFE/MAE, DB-locked global one-position gate, paper-only gate, BTC/ETH/WLD scope');
+ console.log('PASS: SMA7/SMA30, 15m confirmed/weakening/invalidated state machine, 4H two-candle reversal confirmation, left/confirmed 15m invalidation exits, monotonic rolling 15m structure stop, no 3m full-position exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, independent BTC/ETH/WLD pools, per-symbol DB-locked single-position gates, paper-only gate');
 }else if(process.env.TIDE_STRATEGY_LIVE_TEST==='1'){(async()=>{for(const symbol of SYMBOLS){const inst=symbol+'-USDT-SWAP';const [c4,c15,c3]=await Promise.all([okx('/api/v5/market/candles?instId='+inst+'&bar=4H&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=15m&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=3m&limit=100')]);console.log(JSON.stringify(evaluateStrategy(symbol,c4,c15,c3)));}})().catch(e=>{console.error(e);process.exitCode=1;});}else if(process.env.TIDE_RISK_ONLY==='1')riskOnlyMain().catch(e=>{console.error(e);process.exitCode=1;});else main().catch(e=>{console.error(e);process.exitCode=1;});
 
 export { evaluateStrategy, parseCandles, sma, nextTakeProfitStep, profitProtectionPrice, leftProbeBreakevenExit, FEE_RATE, MARGIN, LEVERAGE, LEFT_MARGIN, LEFT_NOTIONAL, CONFIRM_ADD_NOTIONAL };
