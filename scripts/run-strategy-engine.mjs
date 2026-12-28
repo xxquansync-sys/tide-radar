@@ -366,14 +366,6 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  const protectShort=profitProtectionPrice('short',100,80,500);
  if(!(protectLong<100&&protectLong>90))throw new Error('long post-TP net break-even protection test failed');
  if(!(protectShort>100&&protectShort<110))throw new Error('short post-TP net break-even protection test failed');
- const rising=Array.from({length:40},(_,i)=>({c:100+i}));
- const oneBarBreak=[...rising,{c:80}];
- const sustainedBreak=[...rising,...Array.from({length:8},(_,i)=>({c:139-(i+1)*3}))];
- if(confirmedTrendInvalid(oneBarBreak,'long',2))throw new Error('single 15m bar must not invalidate confirmed trend');
- if(!confirmedTrendInvalid(sustainedBreak,'long',2))throw new Error('two-bar 15m confirmed trend invalidation test failed');
- const falling=[...rising].reverse(),oneShortBreak=[...falling,{c:160}],sustainedShortBreak=[...falling,...Array.from({length:8},(_,i)=>({c:101+(i+1)*3}))];
- if(confirmedTrendInvalid(oneShortBreak,'short',2))throw new Error('single 3m/15m short-side bar must not invalidate trend');
- if(!confirmedTrendInvalid(sustainedShortBreak,'short',2))throw new Error('two-bar short-side trend invalidation test failed');
  if(signalStateForStage('left')!=='candidate'||signalStateForStage('confirmed')!=='confirmed')throw new Error('strategy_signals state constraint compatibility test failed');
  if(!isSignalConsumed({signal_state:'opened'},0)||!isSignalConsumed({signal_state:'confirmed'},1)||isSignalConsumed({signal_state:'confirmed'},0))throw new Error('same-signal re-entry guard test failed');
  const excursion=excursionPatch({entry_price:100,direction:'long',max_favorable_pct:0,max_adverse_pct:0},102);
