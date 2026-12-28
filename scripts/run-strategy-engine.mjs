@@ -135,7 +135,7 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
  const stopPrice=eligibleDirection==='long'?structureStopLong:eligibleDirection==='short'?structureStopShort:null;
  const trendState15mLong=evaluate15mTrendState(m15,'long');
  const trendState15mShort=evaluate15mTrendState(m15,'short');
- const trendInvalid15m=trendState15mLong.invalidated||trendState15mShort.invalidated;
+ const trendInvalid15m=bias15m==='long'?trendState15mLong.invalidated:trendState15mShort.invalidated;
  const bias15m=ma30Signal.bias;
  const score=(bias15m===t4.direction?1:0)+(bias15m===t3.direction?1:0)+(isBox?(breakout||breakdown?1:0):1);
  const filterReason=eligibleDirection?(eligibleStage==='left'?'15m_ma30_first_close_breakout_left_probe':'15m_ma30_two_close_confirmation'):
@@ -330,7 +330,7 @@ async function scanSymbol(symbol,paperEnabled){
   okx('/api/v5/market/candles?instId='+inst+'&bar=3m&limit=100')
  ]);
  const signal=evaluateStrategy(symbol,c4,c15,c3);
- const signalKey=key(VERSION+':'+(signal.entryStage||'watch')+':'+(signal.direction||'none'),symbol,signal.candleAt);
+ const signalKey=key(VERSION+':'+(signal.entryStage||'watch')+':'+(signal.direction||'none'),symbol,signal.candleAt15m);
  const inserted=await db('strategy_signals','on_conflict=signal_key',{method:'POST',body:{signal_key:signalKey,symbol,direction:signal.direction||signal.bias4h||signal.bias15m||signal.bias3m||'long',signal_class:signal.entryStage==='left'?'ma_mtf_left_probe':signal.entryStage==='confirmed'?'ma_mtf_confirmed_entry':'ma_mtf_watch',signal_state:signalStateForStage(signal.entryStage),signal_at:iso(),reference_price:signal.price,score:signal.score,features:signal,rule_version:VERSION,source_quality:'complete'},prefer:'resolution=ignore-duplicates,return=representation'});
  const signalRow=inserted[0]||(await db('strategy_signals','signal_key=eq.'+encodeURIComponent(signalKey)))[0];
  const openForSymbol=await db('strategy_trades','select=*&symbol=eq.'+symbol+'&status=eq.open&order=opened_at.asc');
@@ -418,6 +418,16 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(evaluate15mTrendState(pullbackBars,'long').state==='invalidated')throw new Error('normal pullback must not invalidate 15m trend');
  if(evaluate15mTrendState(breakdownBars,'long').state!=='invalidated')throw new Error('15m structural invalidation test failed');
  if(evaluate15mTrendState(upBars,'short').state==='confirmed')throw new Error('opposite direction must not be confirmed');
+ const firstCrossUp=ma30EntrySignal(makeBars([...Array(30).fill(100),99,101]));
+ if(firstCrossUp.direction!=='long'||firstCrossUp.entryStage!=='left')throw new Error('first 15m close above MA30 must create a left probe');
+ const confirmedCrossUp=ma30EntrySignal(makeBars([...Array(30).fill(100),99,101,102]));
+ if(confirmedCrossUp.direction!=='long'||confirmedCrossUp.entryStage!=='confirmed')throw new Error('second 15m close above MA30 must confirm the long');
+ const firstCrossDown=ma30EntrySignal(makeBars([...Array(30).fill(100),101,99]));
+ if(firstCrossDown.direction!=='short'||firstCrossDown.entryStage!=='left')throw new Error('first 15m close below MA30 must create a short left probe');
+ const confirmedCrossDown=ma30EntrySignal(makeBars([...Array(30).fill(100),101,99,98]));
+ if(confirmedCrossDown.direction!=='short'||confirmedCrossDown.entryStage!=='confirmed')throw new Error('second 15m close below MA30 must confirm the short');
+ if(!profitProtectionTriggered('long',100.05,100)||profitProtectionTriggered('long',100.2,100))throw new Error('long early profit-protection buffer test failed');
+ if(!profitProtectionTriggered('short',99.95,100)||profitProtectionTriggered('short',99.8,100))throw new Error('short early profit-protection buffer test failed');
  if(!isCompatibleRuleVersion(VERSION)||!PREVIOUS_VERSIONS.every(isCompatibleRuleVersion)||isCompatibleRuleVersion('unknown-version'))throw new Error('rule version upgrade compatibility test failed');
  if(!twoCandle4hBiasConfirmed('long',110,100)||twoCandle4hBiasConfirmed('long',90,100))throw new Error('4H two-candle long bias confirmation failed');
  if(!twoCandle4hBiasConfirmed('short',90,100)||twoCandle4hBiasConfirmed('short',110,100))throw new Error('4H two-candle short bias confirmation failed');
