@@ -37,15 +37,37 @@ function maTrend(bars,requirePrice=true){
  const short=bias==='short'&&m7<old7&&m30<=old30&&(!requirePrice||last.c<m7);
  return {direction:long?'long':short?'short':null,bias,ma7:m7,ma30:m30,oldMa7:old7,oldMa30:old30,price:last.c};
 }
-function confirmedTrendInvalid(bars,direction,confirmations=2){
- if(!['long','short'].includes(direction)||bars.length<30+confirmations)return false;
+function evaluate15mTrendState(bars,direction,{confirmations=2,structureLookback=10}={}){
+ if(!['long','short'].includes(direction)||bars.length<30+confirmations+structureLookback)
+  return {state:'weakening',reason:'insufficient_confirmed_history',invalidated:false};
+ const closes=bars.map(x=>x.c),last=bars.at(-1);
+ const ma7=sma(closes,7),ma30=sma(closes,30),old7=sma(closes,7,bars.length-3),old30=sma(closes,30,bars.length-3);
+ const aligned=direction==='long'
+  ? ma7>ma30&&ma7>old7&&ma30>=old30&&last.c>ma7
+  : ma7<ma30&&ma7<old7&&ma30<=old30&&last.c<ma7;
+ if(aligned)return {state:'confirmed',reason:'ma_alignment_and_slope_confirmed',invalidated:false,ma7,ma30};
+
+ // Invalidation requires BOTH two fully closed 15m candles beyond MA30
+ // and a close through the prior 10-candle structure. A routine MA7 pullback
+ // or a temporary null trend classification is only "weakening".
+ let closesBeyondMa30=true;
  for(let offset=0;offset<confirmations;offset++){
-  const end=bars.length-offset,closes=bars.slice(0,end).map(x=>x.c),last=bars[end-1];
-  const m7=sma(closes,7),m30=sma(closes,30);
-  if(direction==='long'&&!(m7<m30&&last.c<m30))return false;
-  if(direction==='short'&&!(m7>m30&&last.c>m30))return false;
+  const end=bars.length-offset,subset=bars.slice(0,end),bar=subset.at(-1);
+  const m30AtClose=sma(subset.map(x=>x.c),30);
+  if(direction==='long' ? !(bar.c<m30AtClose) : !(bar.c>m30AtClose)){
+   closesBeyondMa30=false;break;
+  }
  }
- return true;
+ const prior=bars.slice(-(structureLookback+1),-1);
+ const structureBroken=direction==='long'
+  ? last.c<Math.min(...prior.map(x=>x.l))
+  : last.c>Math.max(...prior.map(x=>x.h));
+ const invalidated=closesBeyondMa30&&structureBroken;
+ return {state:invalidated?'invalidated':'weakening',
+  reason:invalidated?'two_15m_closes_beyond_ma30_and_structure_break':
+   closesBeyondMa30?'ma30_broken_but_structure_holds':
+   structureBroken?'structure_break_without_ma30_confirmation':'normal_pullback_or_flattening',
+  invalidated,ma7,ma30,structureLevel:direction==='long'?Math.min(...prior.map(x=>x.l)):Math.max(...prior.map(x=>x.h))};
 }
 function profitProtectionPrice(direction,entry,remaining,realized){
  if(!(entry>0&&remaining>0)||!['long','short'].includes(direction))return null;
@@ -96,12 +118,14 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
  const swing=m15.slice(-10);
  const stopPrice=direction==='long'?Math.min(...swing.map(x=>x.l))-a15*0.25:direction==='short'?Math.max(...swing.map(x=>x.h))+a15*0.25:null;
  let exitReason=null;
- const trendInvalid15m=confirmedTrendInvalid(m15,t4.direction,2);
+ const trendState15mLong=evaluate15mTrendState(m15,'long');
+ const trendState15mShort=evaluate15mTrendState(m15,'short');
+ const trendInvalid15m=t4.direction==='long'?trendState15mLong.invalidated:trendState15mShort.invalidated;
  const trendInvalid3mLong=confirmedTrendInvalid(m3,'long',2);
  const trendInvalid3mShort=confirmedTrendInvalid(m3,'short',2);
  if(trendInvalid15m)exitReason='15m_trend_invalid';
- if((t4.direction==='long'&&trendInvalid3mLong)||(t4.direction==='short'&&trendInvalid3mShort))exitReason='3m_ma_reverse';
- return {symbol,direction,entryStage,bias4h:t4.direction,bias15m:t15.direction,bias3m:t3.direction,trendInvalid15m,trendInvalid3mLong,trendInvalid3mShort,price:last3.c,price15m:last15.c,ma7_4h:t4.ma7,ma30_4h:t4.ma30,ma7_15m:t15.ma7,ma30_15m:t15.ma30,ma7_3m:t3.ma7,ma30_3m:t3.ma30,isBox,boxHigh,boxLow,breakout,breakdown,atr15m:a15,atr3m:a3,maGapPct,stopPrice,exitReason,score:(t4.direction?1:0)+(t15.direction===t4.direction?1:0)+(t3.direction===t4.direction?1:0)+(isBox?(breakout||breakdown?1:0):1),candleAt:new Date(last3.ts).toISOString(),candleAt15m:new Date(last15.ts).toISOString(),candleAt4h:new Date(h4.at(-1).ts).toISOString(),entryReady:Boolean(direction),filterReason:direction?(entryStage==='left'?'left_side_probe': 'confirmed_entry'):t15.direction!==t4.direction?'15m_not_aligned':isBox&&!boxAllows?'15m_box_waiting_for_breakout':t3.direction!==t4.direction?'3m_not_aligned':'3m_waiting_for_pullback_reclaim'};
+ return {symbol,direction,entryStage,bias4h:t4.direction,bias15m:t15.direction,bias3m:t3.direction,
+  trendState15mLong,trendState15mShort,trendInvalid15m,trendInvalid3mLong,trendInvalid3mShort,price:last3.c,price15m:last15.c,ma7_4h:t4.ma7,ma30_4h:t4.ma30,ma7_15m:t15.ma7,ma30_15m:t15.ma30,ma7_3m:t3.ma7,ma30_3m:t3.ma30,isBox,boxHigh,boxLow,breakout,breakdown,atr15m:a15,atr3m:a3,maGapPct,stopPrice,exitReason,score:(t4.direction?1:0)+(t15.direction===t4.direction?1:0)+(t3.direction===t4.direction?1:0)+(isBox?(breakout||breakdown?1:0):1),candleAt:new Date(last3.ts).toISOString(),candleAt15m:new Date(last15.ts).toISOString(),candleAt4h:new Date(h4.at(-1).ts).toISOString(),entryReady:Boolean(direction),filterReason:direction?(entryStage==='left'?'left_side_probe': 'confirmed_entry'):t15.direction!==t4.direction?'15m_not_aligned':isBox&&!boxAllows?'15m_box_waiting_for_breakout':t3.direction!==t4.direction?'3m_not_aligned':'3m_waiting_for_pullback_reclaim'};
 }
 function key(prefix,symbol,stamp){return prefix+':'+symbol+':'+stamp;}
 function shouldOpenAfterManage(paperEnabled,signal,globalOpenCount){
@@ -227,10 +251,9 @@ async function processOpenTrade(trade,signal){
  const protection=Number(trade.entry_snapshot?.profitProtectionPrice);
  if(Number.isFinite(stop)&&stop>0&&((dir===1&&price<=stop)||(dir===-1&&price>=stop))){reason='structure_stop';type='stop_loss';}
  else if(signal.bias4h!==undefined&&signal.bias4h!==trade.direction){reason='4h_bias_reversed';type='close';}
- else if(signal.trendInvalid15m===true&&stage!=='left'){reason='15m_trend_invalid';type='close';}
+ else if(stage!=='left'&&((trade.direction==='long'&&signal.trendState15mLong?.state==='invalidated')||(trade.direction==='short'&&signal.trendState15mShort?.state==='invalidated'))){reason='15m_trend_invalid';type='close';}
  else if(Number(trade.tp_stage||0)>=1&&Number.isFinite(protection)&&protection>0&&((dir===1&&price<=protection)||(dir===-1&&price>=protection))){reason='post_tp_profit_protection';type='close';}
  else if(leftProbeBreakevenExit(stage,signal.bias15m,trade.direction,price,entry)){reason='left_no_trend_breakeven';type='time_exit';}
- else if((trade.direction==='long'&&signal.trendInvalid3mLong===true)||(trade.direction==='short'&&signal.trendInvalid3mShort===true)){reason='3m_ma_reverse';type='close';}
  if(!reason){const tp=await processTakeProfit(trade,price);if(tp)return tp;return null;}
  const qty=remaining,gross=(price-entry)*dir*qty,fee=price*qty*FEE_RATE,net=gross-fee,newRealized=Number(trade.realized_pnl_usd||0)+net;
  await logEvent(trade,type,price,qty,gross,fee,0,{reason,stop_price:stop||null},reason);
@@ -365,6 +388,14 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(LEFT_MARGIN!==2000||CONFIRM_ADD_MARGIN!==8000||LEFT_NOTIONAL!==200000||CONFIRM_ADD_NOTIONAL!==800000)throw new Error('20/80 allocation test failed');
  const leftAllocation=allocationForStage('left'),confirmedAllocation=allocationForStage('confirmed');
  if(leftAllocation.margin!==2000||leftAllocation.notional!==200000||confirmedAllocation.margin!==10000||confirmedAllocation.notional!==1000000)throw new Error('initial stage allocation test failed');
+ const makeBars=(arr)=>arr.map((c,i)=>({ts:i*900000,o:c,h:c+0.4,l:c-0.4,c,vol:1,confirmed:true}));
+ const upBars=makeBars(Array.from({length:60},(_,i)=>100+i*0.8));
+ const pullbackBars=makeBars([...Array.from({length:55},(_,i)=>100+i*0.8),143.2,142.8,142.2,141.9,141.6]);
+ const breakdownBars=makeBars([...Array.from({length:55},(_,i)=>100+i*0.8),140,139,138,137,120]);
+ if(evaluate15mTrendState(upBars,'long').state!=='confirmed')throw new Error('15m uptrend confirmation test failed');
+ if(evaluate15mTrendState(pullbackBars,'long').state==='invalidated')throw new Error('normal pullback must not invalidate 15m trend');
+ if(evaluate15mTrendState(breakdownBars,'long').state!=='invalidated')throw new Error('15m structural invalidation test failed');
+ if(evaluate15mTrendState(upBars,'short').state!=='weakening')throw new Error('opposite direction must not be confirmed');
  if(!leftProbeBreakevenExit('left',null,'long',100.1,100))throw new Error('left long breakeven exit test failed');
  if(!leftProbeBreakevenExit('left',null,'short',99.9,100))throw new Error('left short breakeven exit test failed');
  if(leftProbeBreakevenExit('left','long','long',100.1,100))throw new Error('confirmed 15M trend must retain left probe');
@@ -372,7 +403,7 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(shouldOpenAfterManage(true,{direction:'long'},0)!==true)throw new Error('paper entry gate failed');
  if(shouldOpenAfterManage(true,{direction:'short'},1)!==false)throw new Error('single global position gate failed');
  if(shouldOpenAfterManage(false,{direction:'long'},0)!==false)throw new Error('paper disabled gate failed');
- console.log('PASS: SMA7/SMA30, long/short 15m/3m two-close trend exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, valid signal states, same-signal re-entry guard, MFE/MAE, one-global-position gate, paper-only gate, BTC/ETH/WLD scope');
+ console.log('PASS: SMA7/SMA30, 15m confirmed/weakening/invalidated state machine, structure-confirmed 15m exits, no 3m full-position exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, valid signal states, same-signal re-entry guard, MFE/MAE, one-global-position gate, paper-only gate, BTC/ETH/WLD scope');
 }else if(process.env.TIDE_STRATEGY_LIVE_TEST==='1'){(async()=>{for(const symbol of SYMBOLS){const inst=symbol+'-USDT-SWAP';const [c4,c15,c3]=await Promise.all([okx('/api/v5/market/candles?instId='+inst+'&bar=4H&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=15m&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=3m&limit=100')]);console.log(JSON.stringify(evaluateStrategy(symbol,c4,c15,c3)));}})().catch(e=>{console.error(e);process.exitCode=1;});}else if(process.env.TIDE_RISK_ONLY==='1')riskOnlyMain().catch(e=>{console.error(e);process.exitCode=1;});else main().catch(e=>{console.error(e);process.exitCode=1;});
 
 export { evaluateStrategy, parseCandles, sma, nextTakeProfitStep, profitProtectionPrice, leftProbeBreakevenExit, FEE_RATE, MARGIN, LEVERAGE, LEFT_MARGIN, LEFT_NOTIONAL, CONFIRM_ADD_NOTIONAL };
