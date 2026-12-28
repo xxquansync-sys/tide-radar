@@ -103,6 +103,8 @@ function simulateManage(t, signal, bar, mode, at) {
     if(signal.bias15m!==undefined&&(signal.bias15m!==null?signal.bias15m!==t.direction:t.stage!=='left')){closeQty(t,bar.c,t.remaining,'15m_trend_invalid',at);return 'closed';}
   }else if(mode.fifteen==='confirmed'&&signal.trendInvalid15m===true&&t.stage!=='left'){
     closeQty(t,bar.c,t.remaining,'15m_trend_invalid',at);return 'closed';
+  }else if(mode.fifteen==='structure'&&t.stage!=='left'&&((t.direction==='long'&&signal.trendState15mLong?.state==='invalidated')||(t.direction==='short'&&signal.trendState15mShort?.state==='invalidated'))){
+    closeQty(t,bar.c,t.remaining,'15m_trend_invalid',at);return 'closed';
   }
 
   if(mode.protection&&t.tpStage>=1){
@@ -198,9 +200,10 @@ const runs = {
   baseline_legacy: runEngine(legacy,datasets,{fifteen:'legacy',three:'legacy',protection:false}),
   baseline_current_same_exits: runEngine(current,datasets,{fifteen:'legacy',three:'legacy',protection:false}),
   only_15m_confirmed_exit: runEngine(current,datasets,{fifteen:'confirmed',three:'legacy',protection:false}),
+  only_15m_structure_state_machine: runEngine(current,datasets,{fifteen:'structure',three:'none',protection:false}),
   only_tp_profit_protection: runEngine(current,datasets,{fifteen:'legacy',three:'legacy',protection:true}),
   only_3m_confirmed_exit: runEngine(current,datasets,{fifteen:'legacy',three:'confirmed',protection:false}),
-  combined_candidate: runEngine(current,datasets,{fifteen:'confirmed',three:'confirmed',protection:true})
+  combined_candidate: runEngine(current,datasets,{fifteen:'structure',three:'none',protection:true})
 };
 
 const report={
@@ -219,7 +222,7 @@ const report={
       only_15m_confirmed_exit:'only replace 15m exit with two-confirmed-close MA7/MA30 invalidation',
       only_tp_profit_protection:'only add post-TP net break-even protection',
       only_3m_confirmed_exit:'only replace 3m exit with two-confirmed-close MA7/MA30 invalidation',
-      combined_candidate:'15m confirmed exit + 3m confirmed exit + post-TP protection'
+      only_15m_structure_state_machine:'15m confirmed/weakening/invalidated; invalidation requires two closes beyond MA30 plus prior 10-candle structure break; no 3m full exits',combined_candidate:'15m structural state machine + no 3m full exits + post-TP protection'
     },
     limitation:'3-minute OHLC replay approximates live 10-second mark checks; intrabar event order is unknowable. Stop-first tie handling is conservative. This replay does not model maintenance margin, liquidation, funding, or slippage.'
   },
