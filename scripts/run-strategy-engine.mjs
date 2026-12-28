@@ -310,7 +310,7 @@ async function processOpenTrade(trade,signal){
  }
  let reason=null,type='close';
  if(stop!==null&&((dir===1&&price<=stop)||(dir===-1&&price>=stop))){reason='structure_stop';type='stop_loss';}
- else if(signal.bias4h&&signal.bias4h!==trade.direction){reason='4h_direction_lost';type='close';}
+ else if(Object.prototype.hasOwnProperty.call(signal,'bias4h')&&signal.bias4h!==trade.direction){reason='4h_direction_lost';type='close';}
  else if(position15mInvalidated(trade.direction,signal)){reason='15m_trend_invalid';type='close';}
  else if(Number(trade.tp_stage||0)>=1&&profitProtectionTriggered(trade.direction,price,protection)){reason='post_tp_profit_protection';type='close';}
  else if(leftProbeBreakevenExit(stage,signal.bias15m,trade.direction,price,entry)){reason='left_no_trend_breakeven';type='time_exit';}
@@ -371,7 +371,7 @@ async function scanSymbol(symbol,paperEnabled){
  ]);
  const signal=evaluateStrategy(symbol,c4,c15,c3);
  const signalKey=key(VERSION+':'+(signal.entryStage||'watch')+':'+(signal.direction||'none'),symbol,signal.candleAt15m);
- const inserted=await db('strategy_signals','on_conflict=signal_key',{method:'POST',body:{signal_key:signalKey,symbol,direction:signal.direction||signal.bias4h||signal.bias15m||signal.bias3m||'long',signal_class:signal.entryStage==='left'?'ma_mtf_left_probe':signal.entryStage==='confirmed'?'ma_mtf_confirmed_entry':'ma_mtf_watch',signal_state:signalStateForStage(signal.entryStage),signal_at:iso(),reference_price:signal.price,score:signal.score,features:signal,rule_version:VERSION,source_quality:'complete'},prefer:'resolution=ignore-duplicates,return=representation'});
+ const inserted=await db('strategy_signals','on_conflict=signal_key',{method:'POST',body:{signal_key:signalKey,symbol,direction:signal.direction||signal.bias4h||signal.bias15m||signal.bias3m||'long',signal_class:!signal.direction?'ma_mtf_watch':signal.entryStage==='left'?'ma_mtf_left_probe':'ma_mtf_confirmed_entry',signal_state:signalStateForStage(signal.direction?signal.entryStage:null),signal_at:iso(),reference_price:signal.price,score:signal.score,features:signal,rule_version:VERSION,source_quality:'complete'},prefer:'resolution=ignore-duplicates,return=representation'});
  const signalRow=inserted[0]||(await db('strategy_signals','signal_key=eq.'+encodeURIComponent(signalKey)))[0];
  const openForSymbol=await db('strategy_trades','select=*&symbol=eq.'+symbol+'&status=eq.open&order=opened_at.asc');
  for(const trade of openForSymbol){
