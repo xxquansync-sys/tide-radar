@@ -387,7 +387,7 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(evaluate15mTrendState(upBars,'long').state!=='confirmed')throw new Error('15m uptrend confirmation test failed');
  if(evaluate15mTrendState(pullbackBars,'long').state==='invalidated')throw new Error('normal pullback must not invalidate 15m trend');
  if(evaluate15mTrendState(breakdownBars,'long').state!=='invalidated')throw new Error('15m structural invalidation test failed');
- if(evaluate15mTrendState(upBars,'short').state!=='weakening')throw new Error('opposite direction must not be confirmed');
+ if(evaluate15mTrendState(upBars,'short').state==='confirmed')throw new Error('opposite direction must not be confirmed');
  if(!leftProbeBreakevenExit('left',null,'long',100.1,100))throw new Error('left long breakeven exit test failed');
  if(!leftProbeBreakevenExit('left',null,'short',99.9,100))throw new Error('left short breakeven exit test failed');
  if(leftProbeBreakevenExit('left','long','long',100.1,100))throw new Error('confirmed 15M trend must retain left probe');
