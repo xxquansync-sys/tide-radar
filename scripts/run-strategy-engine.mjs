@@ -147,9 +147,6 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
   trendState15mLong,trendState15mShort,trendInvalid15m,structureStopLong,structureStopShort,price:last3.c,price15m:last15.c,ma7_4h:t4.ma7,ma30_4h:t4.ma30,ma7_15m:t15.ma7,ma30_15m:t15.ma30,ma7_3m:t3.ma7,ma30_3m:t3.ma30,isBox,boxHigh,boxLow,breakout,breakdown,atr15m:a15,atr3m:a3,maGapPct,stopPrice,exitReason,score:(t4.direction?1:0)+(t15.direction===t4.direction?1:0)+(t3.direction===t4.direction?1:0)+(isBox?(breakout||breakdown?1:0):1),candleAt:new Date(last3.ts).toISOString(),candleAt15m:new Date(last15.ts).toISOString(),candleAt4h:new Date(h4.at(-1).ts).toISOString(),entryReady:Boolean(direction),filterReason:direction?(entryStage==='left'?'left_side_probe': 'confirmed_entry'):t15.direction!==t4.direction?'15m_not_aligned':isBox&&!boxAllows?'15m_box_waiting_for_breakout':t3.direction!==t4.direction?'3m_not_aligned':'3m_waiting_for_pullback_reclaim'};
 }
 function key(prefix,symbol,stamp){return prefix+':'+symbol+':'+stamp;}
-function shouldOpenAfterManage(paperEnabled,signal,globalOpenCount){
- return paperEnabled&&Boolean(signal.direction)&&globalOpenCount<MAX_OPEN_POSITIONS;
-}
 function leftProbeBreakevenExit(stage,bias15m,direction,price,entry){
  if(stage!=='left'||bias15m!==null||!(price>0)||!(entry>0))return false;
  const dir=direction==='long'?1:-1,breakeven=dir===1?entry*(1+2*FEE_RATE):entry*(1-2*FEE_RATE);
