@@ -3,6 +3,7 @@ const OKX='https://www.okx.com';
 const BASE=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
 const KEY=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
 const VERSION='hscan-mtf-ma7-ma30-v4-global-single-position';
+const PREVIOUS_VERSION='hscan-mtf-ma7-ma30-v3-left20-right80';
 const SYMBOLS=['BTC','ETH','WLD'];
 const MARGIN=10000, LEVERAGE=100, NOTIONAL=MARGIN*LEVERAGE;
 const LEFT_MARGIN=MARGIN*0.20, CONFIRM_ADD_MARGIN=MARGIN*0.80;
@@ -86,6 +87,7 @@ function excursionPatch(trade,price){
   max_adverse_pct:Math.max(Number(trade.max_adverse_pct)||0,Math.max(0,-move))
  };
 }
+function isCompatibleRuleVersion(version){return version===VERSION||version===PREVIOUS_VERSION;}
 function twoCandle4hBiasConfirmed(currentBias,previousMa7,previousMa30){
  return currentBias==='long'?previousMa7>=previousMa30:previousMa7<previousMa30;
 }
@@ -370,7 +372,7 @@ for(const symbol of SYMBOLS){try{results[symbol]=await riskCheckSymbol(symbol);}
 console.log(JSON.stringify({mode:'risk-only',results,errors}));
 if(Object.keys(errors).length)process.exitCode=1;
 }
-async function main(){if(!BASE||!KEY)throw new Error('Missing Supabase secrets');const started=Date.now(),results={},errors={};const cfg=(await db('strategy_engine_state','engine_key=eq.hscan-paper&limit=1'))[0]||{};if(cfg.enabled===true&&cfg.mode==='paper'&&cfg.metadata?.rule_version!==VERSION)throw new Error('Refusing to run: engine rule_version does not match this script');const paperEnabled=cfg.enabled===true&&cfg.mode==='paper';if(!paperEnabled){console.log(JSON.stringify({version:VERSION,paperEnabled:false,skipped:true,reason:'engine disabled; no legacy signals or scans written'}));return;}for(const symbol of SYMBOLS){try{results[symbol]=await scanSymbol(symbol,paperEnabled);}catch(e){errors[symbol]=String(e.message||e);console.error(symbol,errors[symbol]);}await sleep(250);}const runKey='strategy:'+Math.floor(started/30000);await db('strategy_scan_runs','on_conflict=run_key',{method:'POST',body:{run_key:runKey,started_at:new Date(started).toISOString(),completed_at:iso(),symbols:SYMBOLS,results,errors,rule_version:VERSION},prefer:'resolution=ignore-duplicates,return=minimal'});await db('strategy_engine_state','engine_key=eq.hscan-paper',{method:'PATCH',body:{last_scan_at:iso(),last_success_at:Object.keys(results).length?iso():null,last_error:Object.keys(errors).length?JSON.stringify(errors):null,updated_at:iso(),metadata:{symbols:SYMBOLS,leverage:100,initial_virtual_capital_usd:10000,virtual_margin_usd_default:10000,virtual_notional_usd_default:1000000,max_open_positions:1,mode:'paper',rule_version:VERSION,scan_interval:'30s',real_orders:false,strategy:'4H binary MA7-vs-MA30; left-side 20% probe; confirmed 15M trend adds 80%; 3M pullback reclaim; 15M box filter; staged TP at 50/100/200% margin ROI closing 20/30/remaining 50%'}},prefer:'return=minimal'});console.log(JSON.stringify({version:VERSION,paperEnabled,results,errors}));if(Object.keys(results).length!==SYMBOLS.length)process.exitCode=1;}
+async function main(){if(!BASE||!KEY)throw new Error('Missing Supabase secrets');const started=Date.now(),results={},errors={};const cfg=(await db('strategy_engine_state','engine_key=eq.hscan-paper&limit=1'))[0]||{};if(cfg.enabled===true&&cfg.mode==='paper'&&!isCompatibleRuleVersion(cfg.metadata?.rule_version))throw new Error('Refusing to run: engine rule_version does not match this script');const paperEnabled=cfg.enabled===true&&cfg.mode==='paper';if(!paperEnabled){console.log(JSON.stringify({version:VERSION,paperEnabled:false,skipped:true,reason:'engine disabled; no legacy signals or scans written'}));return;}for(const symbol of SYMBOLS){try{results[symbol]=await scanSymbol(symbol,paperEnabled);}catch(e){errors[symbol]=String(e.message||e);console.error(symbol,errors[symbol]);}await sleep(250);}const runKey='strategy:'+Math.floor(started/30000);await db('strategy_scan_runs','on_conflict=run_key',{method:'POST',body:{run_key:runKey,started_at:new Date(started).toISOString(),completed_at:iso(),symbols:SYMBOLS,results,errors,rule_version:VERSION},prefer:'resolution=ignore-duplicates,return=minimal'});await db('strategy_engine_state','engine_key=eq.hscan-paper',{method:'PATCH',body:{last_scan_at:iso(),last_success_at:Object.keys(results).length?iso():null,last_error:Object.keys(errors).length?JSON.stringify(errors):null,updated_at:iso(),metadata:{symbols:SYMBOLS,leverage:100,initial_virtual_capital_usd:10000,virtual_margin_usd_default:10000,virtual_notional_usd_default:1000000,max_open_positions:1,mode:'paper',rule_version:VERSION,scan_interval:'30s',real_orders:false,strategy:'4H binary MA7-vs-MA30; left-side 20% probe; confirmed 15M trend adds 80%; 3M pullback reclaim; 15M box filter; staged TP at 50/100/200% margin ROI closing 20/30/remaining 50%'}},prefer:'return=minimal'});console.log(JSON.stringify({version:VERSION,paperEnabled,results,errors}));if(Object.keys(results).length!==SYMBOLS.length)process.exitCode=1;}
 function simulateTakeProfitStages(initialQty,roiPct){
  let remaining=initialQty,stage=0;
  const closed=[];
@@ -418,6 +420,7 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(evaluate15mTrendState(pullbackBars,'long').state==='invalidated')throw new Error('normal pullback must not invalidate 15m trend');
  if(evaluate15mTrendState(breakdownBars,'long').state!=='invalidated')throw new Error('15m structural invalidation test failed');
  if(evaluate15mTrendState(upBars,'short').state==='confirmed')throw new Error('opposite direction must not be confirmed');
+ if(!isCompatibleRuleVersion(VERSION)||!isCompatibleRuleVersion(PREVIOUS_VERSION)||isCompatibleRuleVersion('unknown-version'))throw new Error('rule version upgrade compatibility test failed');
  if(!twoCandle4hBiasConfirmed('long',110,100)||twoCandle4hBiasConfirmed('long',90,100))throw new Error('4H two-candle long bias confirmation failed');
  if(!twoCandle4hBiasConfirmed('short',90,100)||twoCandle4hBiasConfirmed('short',110,100))throw new Error('4H two-candle short bias confirmation failed');
  if(!position15mInvalidated('long',{trendState15mLong:{state:'invalidated'}})||!position15mInvalidated('short',{trendState15mShort:{state:'invalidated'}}))throw new Error('15M structural invalidation must close left and confirmed positions');
