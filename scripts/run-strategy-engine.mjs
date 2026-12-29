@@ -220,7 +220,8 @@ function evaluateEntryQuality(bars15,bars3,direction,momentum15,momentum3,stopPr
  const overextended=extensionAtr>2.25;
  const prior=bars15.slice(-21,-1);
  const swingHigh=Math.max(...prior.map(x=>x.h)),swingLow=Math.min(...prior.map(x=>x.l));
- const room=direction==='long'?swingHigh-last.c:last.c-swingLow;
+ const rawRoom=direction==='long'?swingHigh-last.c:last.c-swingLow;
+ const room=rawRoom>0?rawRoom:a15*2;
  const risk=direction==='long'?last.c-Number(stopPrice):Number(stopPrice)-last.c;
  const roomAtr=a15>0?room/a15:0;
  const riskReward=risk>0?room/risk:0;
@@ -519,7 +520,7 @@ async function scanSymbol(symbol,paperEnabled){
   await db('strategy_trades','trade_key=eq.'+encodeURIComponent(trade.trade_key),{method:'PATCH',body:{mark_price:signal.price,updated_at:iso(),...excursionPatch(trade,signal.price)},prefer:'return=minimal'});
  }
  const symbolOpenCount=openForSymbol.filter(t=>t.status==='open').length;
- const latestClosed=(await db('strategy_trades','select=closed_at,exit_reason,direction&symbol=eq.'+symbol+'&status=eq.closed&order=closed_at.desc&limit=1'))[0];
+ const latestClosed=(await db('strategy_trades','select=closed_at,exit_reason,direction&symbol=eq.'+symbol+'&direction=eq.'+encodeURIComponent(signal.direction)+'&status=eq.closed&order=closed_at.desc&limit=1'))[0];
  const lastExitAt=Date.parse(latestClosed?.closed_at||'');
  const cooldownActive=latestClosed?.direction===signal.direction&&Number.isFinite(lastExitAt)&&Date.now()-lastExitAt<TREND_REENTRY_COOLDOWN_MS;
  let priorTradeCount=0;
@@ -647,6 +648,9 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  const q3=makeBars(Array.from({length:60},(_,i)=>100+i*0.02));
  const qLong=evaluateEntryQuality(qBars,q3,'long',{histogram:[1,1.1,1.2],ma10:100,ma10Slow:99.8},{ma10:100,ma10Slow:99.8},95);
  if(qLong.allowed)throw new Error('late/poor reward-to-risk entry quality must be blocked');
+ const healthyBars=makeBars([...Array.from({length:59},(_,i)=>100+i*0.1),105.0]);
+ const healthyQuality=evaluateEntryQuality(healthyBars,q3,'long',{histogram:[1.2,1.1,1.0],ma10:100,ma10Slow:99.8},{ma10:100,ma10Slow:99.8},104.4);
+ if(!healthyQuality.allowed)throw new Error('healthy trend pullback with adequate reward/risk must remain eligible');
  if(canOpenSymbolPosition(true,{direction:'short',entryQuality:{allowed:false}},0))throw new Error('entry-quality hard gate must block opening');
  console.log('PASS: entry-quality reward/risk and exhaustion gates, 90m same-direction re-entry cooldown, SMA7/SMA30, 15m confirmed/weakening/invalidated state machine, 4H two-candle reversal confirmation, left/confirmed 15m invalidation exits, monotonic rolling 15m structure stop, no 3m full-position exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, independent BTC/ETH/WLD pools, per-symbol DB-locked single-position gates, paper-only gate');
 }else if(process.env.TIDE_STRATEGY_LIVE_TEST==='1'){(async()=>{for(const symbol of SYMBOLS){const inst=symbol+'-USDT-SWAP';const [c4,c15,c3]=await Promise.all([okx('/api/v5/market/candles?instId='+inst+'&bar=4H&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=15m&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=3m&limit=100')]);console.log(JSON.stringify(evaluateStrategy(symbol,c4,c15,c3)));}})().catch(e=>{console.error(e);process.exitCode=1;});}else if(process.env.TIDE_RISK_ONLY==='1')riskOnlyMain().catch(e=>{console.error(e);process.exitCode=1;});else main().catch(e=>{console.error(e);process.exitCode=1;});
