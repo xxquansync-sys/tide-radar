@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 const OKX='https://www.okx.com';
 const BASE=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
 const KEY=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
-const VERSION='hscan-mtf-4h-15m-3m-momentum-divergence-v9';
-const PREVIOUS_VERSIONS=['hscan-mtf-4h-15m-3m-confluence-v8','hscan-15m-ma30-core-v7-whipsaw-filter','hscan-mtf-ma7-ma30-v3-left20-right80','hscan-mtf-ma7-ma30-v4-global-single-position','hscan-mtf-ma7-ma30-v5-independent-symbol-pools'];
+const VERSION='hscan-mtf-4h-15m-3m-binary-4h-direction-v10';
+const PREVIOUS_VERSIONS=['hscan-mtf-4h-15m-3m-momentum-divergence-v9','hscan-mtf-4h-15m-3m-confluence-v8','hscan-15m-ma30-core-v7-whipsaw-filter','hscan-mtf-ma7-ma30-v3-left20-right80','hscan-mtf-ma7-ma30-v4-global-single-position','hscan-mtf-ma7-ma30-v5-independent-symbol-pools'];
 const SYMBOLS=['BTC','ETH','WLD'];
 const MARGIN=10000, LEVERAGE=100, NOTIONAL=MARGIN*LEVERAGE;
 const LEFT_MARGIN=MARGIN*0.20, CONFIRM_ADD_MARGIN=MARGIN*0.80;
@@ -134,6 +134,18 @@ function maTrend(bars,requirePrice=true){
  const short=bias==='short'&&m7<old7&&m30<=old30&&(!requirePrice||last.c<m7);
  return {direction:long?'long':short?'short':null,bias,ma7:m7,ma30:m30,oldMa7:old7,oldMa30:old30,price:last.c};
 }
+function binary4hDirection(bars){
+ const closes=bars.map(x=>x.c),n=closes.length;
+ if(n<30)throw new Error('insufficient confirmed 4H candles for binary MA direction');
+ const ma7=sma(closes,7,n),ma30=sma(closes,30,n);
+ const previousMa7=sma(closes,7,n-1),previousMa30=sma(closes,30,n-1);
+ // Direction is always binary: current MA7/MA30 relationship wins; an exact tie
+ // carries forward the prior completed 4H relationship, with long as deterministic fallback.
+ const direction=ma7>ma30?'long':ma7<ma30?'short':
+  previousMa7>previousMa30?'long':previousMa7<previousMa30?'short':'long';
+ return {direction,bias:direction,ma7,ma30,oldMa7:previousMa7,oldMa30:previousMa30,price:bars[n-1].c,
+  basis:'4h_ma7_vs_ma30_binary',tieFallback:ma7===ma30};
+}
 function ma30SlopeState(bars){
  const closes=bars.map(x=>x.c),n=bars.length,atrNow=atr(bars);
  if(n<30+MA30_SLOPE_LOOKBACK+14||!(atrNow>0))return {slopeAtr:0,direction:null,flat:true,atr:atrNow};
@@ -232,7 +244,7 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
  if(m3.length<45)throw new Error('insufficient confirmed 3M candles for precise entry');
  const h4c=h4.map(x=>x.c);
  const h4ma7=sma(h4c,7),h4ma30=sma(h4c,30),h4PrevMa7=sma(h4c,7,h4c.length-1),h4PrevMa30=sma(h4c,30,h4c.length-1);
- const t4=maTrend(h4);
+ const t4=binary4hDirection(h4);
  const bias4hReversalConfirmed=t4.direction!==null&&twoCandle4hBiasConfirmed(t4.direction,h4PrevMa7,h4PrevMa30);
  const momentum4h=analyzeMomentum(h4),momentum15m=analyzeMomentum(m15),momentum3m=analyzeMomentum(m3);
  const t15=maTrend(m15),t3=maTrend(m3);
@@ -507,7 +519,7 @@ for(const symbol of SYMBOLS){try{results[symbol]=await riskCheckSymbol(symbol);}
 console.log(JSON.stringify({mode:'risk-only',results,errors}));
 if(Object.keys(errors).length)process.exitCode=1;
 }
-async function main(){if(!BASE||!KEY)throw new Error('Missing Supabase secrets');const started=Date.now(),results={},errors={};const cfg=(await db('strategy_engine_state','engine_key=eq.hscan-paper&limit=1'))[0]||{};if(cfg.enabled===true&&cfg.mode==='paper'&&!isCompatibleRuleVersion(cfg.metadata?.rule_version))throw new Error('Refusing to run: engine rule_version does not match this script');const paperEnabled=cfg.enabled===true&&cfg.mode==='paper';if(!paperEnabled){console.log(JSON.stringify({version:VERSION,paperEnabled:false,skipped:true,reason:'engine disabled; no legacy signals or scans written'}));return;}for(const symbol of SYMBOLS){try{results[symbol]=await scanSymbol(symbol,paperEnabled);}catch(e){errors[symbol]=String(e.message||e);console.error(symbol,errors[symbol]);}await sleep(250);}const runKey='strategy:'+Math.floor(started/30000);await db('strategy_scan_runs','on_conflict=run_key',{method:'POST',body:{run_key:runKey,started_at:new Date(started).toISOString(),completed_at:iso(),symbols:SYMBOLS,results,errors,rule_version:VERSION},prefer:'resolution=ignore-duplicates,return=minimal'});await db('strategy_engine_state','engine_key=eq.hscan-paper',{method:'PATCH',body:{last_scan_at:iso(),last_success_at:Object.keys(results).length?iso():null,last_error:Object.keys(errors).length?JSON.stringify(errors):null,updated_at:iso(),metadata:{symbols:SYMBOLS,leverage:100,initial_virtual_capital_usd:INITIAL_CAPITAL_PER_SYMBOL*SYMBOLS.length,initial_virtual_capital_per_symbol_usd:INITIAL_CAPITAL_PER_SYMBOL,virtual_margin_usd_default:10000,virtual_notional_usd_default:1000000,max_open_positions_per_symbol:1,independent_symbol_accounts:true,initial_capital_per_symbol_usd:INITIAL_CAPITAL_PER_SYMBOL,total_initial_virtual_capital_usd:INITIAL_CAPITAL_PER_SYMBOL*SYMBOLS.length,capital_pools:Object.fromEntries(SYMBOLS.map(symbol=>[symbol,accountPoolConfig(symbol)])),mode:'paper',rule_version:VERSION,scan_interval:'30s',real_orders:false,strategy:'V9 combined: 4H MA7/MA30 direction + MACD(13,34,9) continuous divergence risk; 15M MA30 confirmation + MACD divergence/RSI14/MA10-vs-EMA(MA10,10)/RVOL; 3M pullback structure + opposing-divergence, RSI-extreme and low-volume entry gates; 4H+15M opposing continuous divergence jointly blocks new entries; 15M opposing divergence, fast-MA and RSI confirmation gate the 80% add; divergence is not a standalone reversal trigger; first valid 3M trigger opens 20% probe, a later confirmed 15M candle adds 80% only while 4H/15M remain aligned; 2 opposite-side 15M closes beyond 0.15 ATR buffer invalidate trend; 60-minute same-symbol cooldown after trend invalidation, structure stop or left-probe breakeven exit; staged TP 50/100/200% margin ROI closes 20/30/remaining 50%; 0.10% early net break-even protection buffer'}},prefer:'return=minimal'});console.log(JSON.stringify({version:VERSION,paperEnabled,results,errors}));if(Object.keys(results).length!==SYMBOLS.length)process.exitCode=1;}
+async function main(){if(!BASE||!KEY)throw new Error('Missing Supabase secrets');const started=Date.now(),results={},errors={};const cfg=(await db('strategy_engine_state','engine_key=eq.hscan-paper&limit=1'))[0]||{};if(cfg.enabled===true&&cfg.mode==='paper'&&!isCompatibleRuleVersion(cfg.metadata?.rule_version))throw new Error('Refusing to run: engine rule_version does not match this script');const paperEnabled=cfg.enabled===true&&cfg.mode==='paper';if(!paperEnabled){console.log(JSON.stringify({version:VERSION,paperEnabled:false,skipped:true,reason:'engine disabled; no legacy signals or scans written'}));return;}for(const symbol of SYMBOLS){try{results[symbol]=await scanSymbol(symbol,paperEnabled);}catch(e){errors[symbol]=String(e.message||e);console.error(symbol,errors[symbol]);}await sleep(250);}const runKey='strategy:'+Math.floor(started/30000);await db('strategy_scan_runs','on_conflict=run_key',{method:'POST',body:{run_key:runKey,started_at:new Date(started).toISOString(),completed_at:iso(),symbols:SYMBOLS,results,errors,rule_version:VERSION},prefer:'resolution=ignore-duplicates,return=minimal'});await db('strategy_engine_state','engine_key=eq.hscan-paper',{method:'PATCH',body:{last_scan_at:iso(),last_success_at:Object.keys(results).length?iso():null,last_error:Object.keys(errors).length?JSON.stringify(errors):null,updated_at:iso(),metadata:{symbols:SYMBOLS,leverage:100,initial_virtual_capital_usd:INITIAL_CAPITAL_PER_SYMBOL*SYMBOLS.length,initial_virtual_capital_per_symbol_usd:INITIAL_CAPITAL_PER_SYMBOL,virtual_margin_usd_default:10000,virtual_notional_usd_default:1000000,max_open_positions_per_symbol:1,independent_symbol_accounts:true,initial_capital_per_symbol_usd:INITIAL_CAPITAL_PER_SYMBOL,total_initial_virtual_capital_usd:INITIAL_CAPITAL_PER_SYMBOL*SYMBOLS.length,capital_pools:Object.fromEntries(SYMBOLS.map(symbol=>[symbol,accountPoolConfig(symbol)])),mode:'paper',rule_version:VERSION,scan_interval:'30s',real_orders:false,strategy:'V10 combined: binary 4H MA7/MA30 direction + MACD(13,34,9) continuous divergence risk; 15M MA30 confirmation + MACD divergence/RSI14/MA10-vs-EMA(MA10,10)/RVOL; 3M pullback structure + opposing-divergence, RSI-extreme and low-volume entry gates; 4H+15M opposing continuous divergence jointly blocks new entries; 15M opposing divergence, fast-MA and RSI confirmation gate the 80% add; divergence is not a standalone reversal trigger; first valid 3M trigger opens 20% probe, a later confirmed 15M candle adds 80% only while 4H/15M remain aligned; 2 opposite-side 15M closes beyond 0.15 ATR buffer invalidate trend; 60-minute same-symbol cooldown after trend invalidation, structure stop or left-probe breakeven exit; staged TP 50/100/200% margin ROI closes 20/30/remaining 50%; 0.10% early net break-even protection buffer'}},prefer:'return=minimal'});console.log(JSON.stringify({version:VERSION,paperEnabled,results,errors}));if(Object.keys(results).length!==SYMBOLS.length)process.exitCode=1;}
 function simulateTakeProfitStages(initialQty,roiPct){
  let remaining=initialQty,stage=0;
  const closed=[];
@@ -562,6 +574,11 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(evaluate15mTrendState(upBars,'short').state==='confirmed')throw new Error('opposite direction must not be confirmed');
  const toRawCandles=bars=>bars.slice().reverse().map(b=>[String(b.ts),String(b.o),String(b.h),String(b.l),String(b.c),'1','1','1','1']);
  const flatBars=makeBars(Array(60).fill(100));
+ const flat4hBinary=binary4hDirection(flatBars);
+ if(!['long','short'].includes(flat4hBinary.direction)||flat4hBinary.direction!=='long')throw new Error('4H equal-MA deterministic binary direction test failed');
+ const fallingBounceBars=makeBars([...Array.from({length:59},(_,i)=>130-i*0.8),130-58*0.8+10]);
+ if(maTrend(fallingBounceBars).direction!==null||binary4hDirection(fallingBounceBars).direction!=='short')throw new Error('4H binary direction must not be nulled by price/slope confirmation filters');
+
  if(ma30EntrySignal(flatBars).direction!==null||!ma30SlopeState(flatBars).flat)throw new Error('flat MA30 must block new trend entries');
  const risingBars=makeBars(Array.from({length:60},(_,i)=>80+i*0.8));
  const fallingBars=makeBars(Array.from({length:60},(_,i)=>130-i*0.8));
