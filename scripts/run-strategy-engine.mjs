@@ -131,9 +131,10 @@ function evaluateTrendMomentum(bars,direction){
  const opposingDivergence=continuousMacdDivergence(bars,hist,direction==='long'?'bearish':'bullish',atrNow).active;
  const ma7=sma(closes,7),ma30=sma(closes,30),last=bars.at(-1);
  const trendIntact=direction==='long'?last.c>ma30&&ma7>ma30:last.c<ma30&&ma7<ma30;
- const exhaustionConfirmed=(fadeScore>=3&&(!trendIntact||opposingDivergence))||fadeScore>=4;
+ const trendBroken=direction==='long'?last.c<ma30-atrNow*0.15||ma7<ma30:last.c>ma30+atrNow*0.15||ma7>ma30;
+ const exhaustionConfirmed=(fadeScore>=3&&(trendBroken||opposingDivergence))||fadeScore>=4;
  return {ready:true,fadeScore,exhaustionScore:fadeScore,fade:fadeScore>=2,exhausted:exhaustionConfirmed,
-  trendIntact,healthyPullback:trendIntact&&!opposingDivergence,signals,
+  trendIntact,trendBroken,healthyPullback:trendIntact&&!opposingDivergence,signals,
   opposingDivergence,atr:atrNow,efficiencyNow,efficiencyPrior,macdHistogram:h.slice(-4),dif:dif.at(-1),dea:dea.at(-1),
   state:exhaustionConfirmed?'exhaustion':fadeScore>=2?'fading':'healthy'};
 }
@@ -471,10 +472,14 @@ async function processTakeProfit(trade,price){
 }
 
 
+function dynamicLockQuantities(remaining){
+ if(!(Number.isFinite(remaining)&&remaining>0))return {close:0,keep:0};
+ const close=remaining*0.80;return {close,keep:remaining-close};
+}
 async function closeDynamicLock(trade,price,monitor){
  const remaining=Number(trade.remaining_quantity??trade.quantity),entry=Number(trade.entry_price);
  if(!(remaining>0&&entry>0&&price>0))return null;
- const qty=remaining*0.80,newRemaining=remaining-qty,dir=trade.direction==='long'?1:-1;
+ const {close:qty,keep:newRemaining}=dynamicLockQuantities(remaining),dir=trade.direction==='long'?1:-1;
  const gross=(price-entry)*dir*qty,fee=price*qty*FEE_RATE;
  const newRealized=Number(trade.realized_pnl_usd||0)+gross-fee,newFees=Number(trade.fees_usd||0)+fee,at=iso();
  const snapshot={...(trade.entry_snapshot||{}),trendManagement:{
@@ -677,7 +682,7 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(!momentumTest.ready||momentumTest.macd.fast!==13||momentumTest.macd.slow!==34||momentumTest.macd.signal!==9||!(momentumTest.rsi14>90)||Math.abs(momentumTest.relativeVolume-1)>1e-10)throw new Error('MACD/RSI/RVOL momentum calculation test failed');
  const trendMonitorTest=evaluateTrendMomentum(momentumTestBars,'long');
  const trendMonitorShortTest=evaluateTrendMomentum(momentumTestBars,'short');
- if(!trendMonitorTest.ready||!trendMonitorShortTest.ready||!Number.isFinite(trendMonitorTest.fadeScore)||!trendMonitorTest.signals||typeof trendMonitorTest.healthyPullback!=='boolean')throw new Error('multi-factor dual-direction trend momentum monitor test failed');
+ if(!trendMonitorTest.ready||!trendMonitorShortTest.ready||!Number.isFinite(trendMonitorTest.fadeScore)||!trendMonitorTest.signals||typeof trendMonitorTest.healthyPullback!=='boolean'||trendMonitorTest.exhausted)throw new Error('multi-factor dual-direction trend momentum monitor test failed');
  const block3m=momentumAllowsEntry('long',{divergence:{bearish:{active:false},bullish:{active:false}}},{divergence:{bearish:{active:false},bullish:{active:false}}},{divergence:{bearish:{active:true},bullish:{active:false}},rsi14:60,relativeVolume:1});
  if(block3m.allowed||block3m.reason!=='3m_opposing_continuous_macd_divergence')throw new Error('opposing 3m divergence entry block test failed');
  if(sma(vals,7)!==32)throw new Error('SMA7 test failed');
@@ -688,8 +693,8 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(tp100.stage!==2||tp100.closed.length!==2||Math.abs(tp100.closed[0]-20)>1e-10||Math.abs(tp100.closed[1]-30)>1e-10||Math.abs(tp100.remaining-50)>1e-10)throw new Error('100% multi-tier staged take-profit test failed');
  const tp200=simulateTakeProfitStages(100,200);
  if(tp200.stage!==3||tp200.closed.length!==3||Math.abs(tp200.closed[0]-20)>1e-10||Math.abs(tp200.closed[1]-30)>1e-10||Math.abs(tp200.closed[2]-50)>1e-10||tp200.remaining!==0)throw new Error('200% multi-tier staged take-profit test failed');
- const lockRemaining=100-(100*0.80);
- if(Math.abs(lockRemaining-20)>1e-10)throw new Error('dynamic 80/20 remaining-position lock test failed');
+ const lockQuantities=dynamicLockQuantities(100),lockAfterPriorTp=dynamicLockQuantities(80);
+ if(Math.abs(lockQuantities.close-80)>1e-10||Math.abs(lockQuantities.keep-20)>1e-10||Math.abs(lockAfterPriorTp.keep-16)>1e-10)throw new Error('dynamic 80/20 of remaining-position lock test failed');
  const protectLong=profitProtectionPrice('long',100,80,500);
  const protectShort=profitProtectionPrice('short',100,80,500);
  if(!(protectLong<100&&protectLong>90))throw new Error('long post-TP net break-even protection test failed');
