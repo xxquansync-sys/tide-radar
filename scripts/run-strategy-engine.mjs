@@ -533,7 +533,7 @@ async function processOpenTrade(trade,signal){
  if(stop!==null&&((dir===1&&price<=stop)||(dir===-1&&price>=stop))){reason='structure_stop';type='stop_loss';}
  else if(Object.prototype.hasOwnProperty.call(signal,'bias4h')&&signal.bias4h!==trade.direction){reason='4h_direction_lost';type='close';}
  else if(position15mInvalidated(trade.direction,signal)){reason='15m_trend_invalid';type='close';}
- else if(trade.entry_snapshot?.trendManagement?.tailMode&&monitor?.opposingDivergence&&['long','short'].includes(signal.bias3m)&&signal.bias3m!==trade.direction){reason='tail_opposing_momentum_and_3m_structure';type='close';}
+ else if(trade.entry_snapshot?.trendManagement?.tailMode&&['long','short'].includes(signal.bias3m)&&signal.bias3m!==trade.direction){reason=monitor?.opposingDivergence?'tail_opposing_momentum_and_3m_structure':'tail_3m_structure_break';type='close';}
  else if(Number(trade.tp_stage||0)>=1&&profitProtectionTriggered(trade.direction,price,protection)){reason='post_tp_profit_protection';type='close';}
  else if(leftProbeBreakevenExit(stage,signal.bias15m,trade.direction,price,entry)){reason='left_no_trend_breakeven';type='time_exit';}
  if(!reason){
