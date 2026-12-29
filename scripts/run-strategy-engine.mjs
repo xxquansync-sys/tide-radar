@@ -624,7 +624,8 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  rising3mEntryBars[58]={...rising3mEntryBars[58],o:144.0,h:144.1,l:142.8};
  rising3mEntryBars[59]={...rising3mEntryBars[59],o:143.2,h:145.0,l:143.1};
  const runtimeAligned=evaluateStrategy('BTC',toRawCandles(risingBars),toRawCandles(risingBars),toRawCandles(rising3mEntryBars));
- if(runtimeAligned.direction!=='long'||runtimeAligned.entryStage!=='confirmed'||!runtimeAligned.threeMEntrySignal.triggered)throw new Error('aligned 4H/15M with 3M pullback reclaim must trigger long entry');
+ if(runtimeAligned.trendDirection!=='long'||runtimeAligned.entryStage!=='confirmed'||!runtimeAligned.threeMEntrySignal.triggered)throw new Error('aligned 4H/15M with 3M pullback reclaim must produce a long trigger');
+ if(runtimeAligned.entryQuality.allowed!==(runtimeAligned.direction==='long'))throw new Error('entry-quality gate must be the final authority on whether the aligned trigger opens');
  if(evaluateStrategy('BTC',toRawCandles(oppositeAuxBars),toRawCandles(flatBars),toRawCandles(oppositeAuxBars)).direction!==null)throw new Error('flat 15M MA30 must suppress entry');
  if(!profitProtectionTriggered('long',100.05,100)||profitProtectionTriggered('long',100.2,100))throw new Error('long early profit-protection buffer test failed');
  if(!profitProtectionTriggered('short',99.95,100)||profitProtectionTriggered('short',99.8,100))throw new Error('short early profit-protection buffer test failed');
