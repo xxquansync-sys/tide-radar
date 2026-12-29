@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 const OKX='https://www.okx.com';
 const BASE=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
 const KEY=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
-const VERSION='hscan-mtf-4h-15m-3m-binary-4h-direction-v10';
-const PREVIOUS_VERSIONS=['hscan-mtf-4h-15m-3m-momentum-divergence-v9','hscan-mtf-4h-15m-3m-confluence-v8','hscan-15m-ma30-core-v7-whipsaw-filter','hscan-mtf-ma7-ma30-v3-left20-right80','hscan-mtf-ma7-ma30-v4-global-single-position','hscan-mtf-ma7-ma30-v5-independent-symbol-pools'];
+const VERSION='hscan-mtf-4h-15m-3m-binary-4h-direction-v11-entry-quality';
+const PREVIOUS_VERSIONS=['hscan-mtf-4h-15m-3m-binary-4h-direction-v10','hscan-mtf-4h-15m-3m-momentum-divergence-v9','hscan-mtf-4h-15m-3m-confluence-v8','hscan-15m-ma30-core-v7-whipsaw-filter','hscan-mtf-ma7-ma30-v3-left20-right80','hscan-mtf-ma7-ma30-v4-global-single-position','hscan-mtf-ma7-ma30-v5-independent-symbol-pools'];
 const SYMBOLS=['BTC','ETH','WLD'];
 const MARGIN=10000, LEVERAGE=100, NOTIONAL=MARGIN*LEVERAGE;
 const LEFT_MARGIN=MARGIN*0.20, CONFIRM_ADD_MARGIN=MARGIN*0.80;
@@ -16,7 +16,7 @@ const BOX_LOOKBACK=20;
 const MA30_ATR_BUFFER=0.15;
 const MA30_SLOPE_LOOKBACK=6;
 const MA30_MIN_SLOPE_ATR=0.10;
-const TREND_REENTRY_COOLDOWN_MS=60*60*1000;
+const TREND_REENTRY_COOLDOWN_MS=90*60*1000;
 const COOLDOWN_EXIT_REASONS=['15m_trend_invalid','4h_direction_lost','structure_stop','left_no_trend_breakeven'];
 
 const iso=()=>new Date().toISOString();
@@ -105,7 +105,7 @@ function analyzeMomentum(bars){
  const fastDirection=ma10===null||ma10Slow===null?null:ma10>ma10Slow?'long':ma10<ma10Slow?'short':null;
  const volumeSma=sma(volumes,20),rvol=volumeSma>0?volumes.at(-1)/volumeSma:null;
  const currentHist=hist.at(-1);
- return {ready:true,macd:{fast:13,slow:34,signal:9,dif:macd.dif.at(-1),dea:macd.dea.at(-1),hist:currentHist},
+ return {ready:true,macd:{fast:13,slow:34,signal:9,dif:macd.dif.at(-1),dea:macd.dea.at(-1),hist:currentHist},histogram:hist.slice(-5),
   divergence:{bearish,bullish},rsi14:rsi(closes,14),ma10,ma10Slow,fastDirection,
   relativeVolume:rvol,atr:atrNow};
 }
@@ -210,7 +210,36 @@ function excursionPatch(trade,price){
  };
 }
 function isCompatibleRuleVersion(version){return version===VERSION||PREVIOUS_VERSIONS.includes(version);}
-function canOpenSymbolPosition(paperEnabled,signal,symbolOpenCount){return paperEnabled&&Boolean(signal.direction)&&symbolOpenCount<MAX_OPEN_POSITIONS_PER_SYMBOL;}
+function canOpenSymbolPosition(paperEnabled,signal,symbolOpenCount){return paperEnabled&&Boolean(signal.direction)&&signal.entryQuality?.allowed===true&&symbolOpenCount<MAX_OPEN_POSITIONS_PER_SYMBOL;}
+function evaluateEntryQuality(bars15,bars3,direction,momentum15,momentum3,stopPrice){
+ if(!['long','short'].includes(direction)||bars15.length<35||bars3.length<35)return {allowed:false,reason:'insufficient_entry_quality_history'};
+ const c15=bars15.map(x=>x.c),last=bars15.at(-1),a15=atr(bars15),a3=atr(bars3);
+ const ma30=sma(c15,30),ma7=sma(c15,7),oldGap=Math.abs(sma(c15,7,Math.max(1,c15.length-5))-sma(c15,30,Math.max(1,c15.length-5)));
+ const gap=Math.abs(ma7-ma30),gapContracting=oldGap>0&&gap<oldGap*0.78;
+ const extensionAtr=a15>0?Math.abs(last.c-ma30)/a15:Infinity;
+ const overextended=extensionAtr>2.25;
+ const prior=bars15.slice(-21,-1);
+ const swingHigh=Math.max(...prior.map(x=>x.h)),swingLow=Math.min(...prior.map(x=>x.l));
+ const room=direction==='long'?swingHigh-last.c:last.c-swingLow;
+ const risk=direction==='long'?last.c-Number(stopPrice):Number(stopPrice)-last.c;
+ const roomAtr=a15>0?room/a15:0;
+ const riskReward=risk>0?room/risk:0;
+ const nearStructureTarget=roomAtr<0.65;
+ const hist=(momentum15?.histogram||[]).slice(-3);
+ const momentumFading=hist.length===3&&(direction==='long'
+  ?hist[0]>0&&hist[1]>0&&hist[2]>0&&hist[2]<hist[1]&&hist[1]<hist[0]
+  :hist[0]<0&&hist[1]<0&&hist[2]<0&&hist[2]>hist[1]&&hist[1]>hist[0]);
+ const fastGap=Number.isFinite(momentum3?.ma10)&&Number.isFinite(momentum3?.ma10Slow)?Math.abs(momentum3.ma10-momentum3.ma10Slow):0;
+ const tightFastGap=a3>0&&fastGap/a3<0.06;
+ const exhaustionScore=[gapContracting,momentumFading,overextended,tightFastGap].filter(Boolean).length;
+ const rrOk=riskReward>=1.5;
+ const allowed=!nearStructureTarget&&rrOk&&exhaustionScore<2;
+ const reasons=[];
+ if(nearStructureTarget)reasons.push('price_too_close_to_15m_structure_target');
+ if(!rrOk)reasons.push('insufficient_remaining_reward_to_stop_risk');
+ if(exhaustionScore>=2)reasons.push('multi_factor_trend_exhaustion');
+ return {allowed,reason:allowed?'entry_quality_pass':reasons.join('|'),riskReward,roomAtr,extensionAtr,gapContracting,momentumFading,overextended,tightFastGap,exhaustionScore,nearStructureTarget};
+}
 function accountPoolConfig(symbol){return {symbol,initialCapitalUsd:INITIAL_CAPITAL_PER_SYMBOL,leverage:LEVERAGE,plannedMarginUsd:MARGIN,plannedNotionalUsd:NOTIONAL};}
 function twoCandle4hBiasConfirmed(currentBias,previousMa7,previousMa30){
  return currentBias==='long'?previousMa7>=previousMa30:previousMa7<previousMa30;
@@ -264,7 +293,9 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
  const isBox=(boxWidth<=a15*6&&maGapPct<0.30&&atrPct<0.50)||ma30Slope.flat;
  const boxAllows=!isBox||(trendDirection==='long'&&breakout)||(trendDirection==='short'&&breakdown);
  const momentumGate=trendDirection?momentumAllowsEntry(trendDirection,momentum4h,momentum15m,momentum3m):{allowed:false,reason:'no_15m_direction'};
- const eligible=directionAligned&&threeMEntry.triggered&&boxAllows&&momentumGate.allowed;
+ const qualityStop=trendDirection==='long'?Math.min(...m15.slice(-10).map(x=>x.l))-a15*0.25:trendDirection==='short'?Math.max(...m15.slice(-10).map(x=>x.h))+a15*0.25:null;
+ const entryQuality=trendDirection?evaluateEntryQuality(m15,m3,trendDirection,momentum15m,momentum3m,qualityStop):{allowed:false,reason:'no_15m_direction'};
+ const eligible=directionAligned&&threeMEntry.triggered&&boxAllows&&momentumGate.allowed&&entryQuality.allowed;
  const eligibleDirection=eligible?trendDirection:null;
  const eligibleStage=eligible?entryStage:null;
  const swing=m15.slice(-10);
@@ -281,8 +312,9 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
   !directionAligned?'4h_15m_direction_not_aligned':
   !threeMEntry.triggered?threeMEntry.reason:
   !momentumGate.allowed?momentumGate.reason:
+  !entryQuality.allowed?entryQuality.reason:
   '15m_box_filter_waiting_for_range_break';
- return {symbol,direction:eligibleDirection,trendDirection,entryStage,bias4h:t4.direction,bias4hReversalConfirmed,bias15m,bias3m:t3.direction,momentum4h,momentum15m,momentum3m,momentumGate,
+ return {symbol,direction:eligibleDirection,trendDirection,entryStage,bias4h:t4.direction,bias4hReversalConfirmed,bias15m,bias3m:t3.direction,momentum4h,momentum15m,momentum3m,momentumGate,entryQuality,
   trendState15mLong,trendState15mShort,trendInvalid15m,structureStopLong,structureStopShort,price:last3.c,price3m:last3.c,price15m:last15.c,ma7_4h:h4ma7,ma30_4h:h4ma30,ma7_15m:t15.ma7,ma30_15m:t15.ma30,ma7_3m:t3.ma7,ma30_3m:t3.ma30,isBox,boxHigh,boxLow,breakout,breakdown,atr15m:a15,atr3m:a3,maGapPct,stopPrice,exitReason:trendInvalid15m?'15m_trend_invalid':null,score,candleAt:new Date(last3.ts).toISOString(),candleAt15m:new Date(last15.ts).toISOString(),candleAt4h:new Date(h4.at(-1).ts).toISOString(),entryReady:eligible,threeMEntrySignal:threeMEntry,directionAligned,filterReason,
   ma30EntrySignal:ma30Signal,ma30SlopeAtr:ma30Slope.slopeAtr,ma30SlopeDirection:ma30Slope.direction,ma30BufferAtr:MA30_ATR_BUFFER,entryModel:'4H_MA7_MA30_direction_confluence_plus_MACD_divergence_risk; 15M_MA30_confirmation_plus_MACD_RSI_MA10_volume; 3M_pullback_structure_plus_momentum_quality'};
 }
@@ -450,7 +482,7 @@ async function addConfirmedPosition(trade,signal,signalId){
  if((trade.entry_snapshot?.positionStage||'confirmed')!=='left'||signal.entryStage!=='confirmed'||signal.trendDirection!==trade.direction||signal.bias4h!==trade.direction||signal.bias15m!==trade.direction)return false;
  const m15=signal.momentum15m||{};const opposed=trade.direction==='long'?m15.divergence?.bearish?.active:m15.divergence?.bullish?.active;
  const rsi15=m15.rsi14,fastOk=m15.fastDirection===trade.direction,rsiOk=rsi15===null||rsi15===undefined||(trade.direction==='long'?rsi15>=50&&rsi15<78:rsi15>22&&rsi15<=50);
- if(opposed||!fastOk||!rsiOk)return false;
+ if(opposed||!fastOk||!rsiOk||signal.momentumGate?.allowed!==true||signal.entryQuality?.allowed!==true)return false;
  const entry15mAt=Date.parse(trade.entry_snapshot?.candleAt15m||'');const current15mAt=Date.parse(signal.candleAt15m||'');if(!(current15mAt>entry15mAt))return false;
  const price=Number(signal.price),oldQty=Number(trade.quantity),oldRemaining=Number(trade.remaining_quantity??trade.quantity);
  if(!(price>0)||!(oldQty>0)||!(oldRemaining>0))return false;
@@ -487,9 +519,9 @@ async function scanSymbol(symbol,paperEnabled){
   await db('strategy_trades','trade_key=eq.'+encodeURIComponent(trade.trade_key),{method:'PATCH',body:{mark_price:signal.price,updated_at:iso(),...excursionPatch(trade,signal.price)},prefer:'return=minimal'});
  }
  const symbolOpenCount=openForSymbol.filter(t=>t.status==='open').length;
- const latestClosed=(await db('strategy_trades','select=closed_at,exit_reason&symbol=eq.'+symbol+'&status=eq.closed&order=closed_at.desc&limit=1'))[0];
+ const latestClosed=(await db('strategy_trades','select=closed_at,exit_reason,direction&symbol=eq.'+symbol+'&status=eq.closed&order=closed_at.desc&limit=1'))[0];
  const lastExitAt=Date.parse(latestClosed?.closed_at||'');
- const cooldownActive=COOLDOWN_EXIT_REASONS.includes(latestClosed?.exit_reason)&&Number.isFinite(lastExitAt)&&Date.now()-lastExitAt<TREND_REENTRY_COOLDOWN_MS;
+ const cooldownActive=latestClosed?.direction===signal.direction&&Number.isFinite(lastExitAt)&&Date.now()-lastExitAt<TREND_REENTRY_COOLDOWN_MS;
  let priorTradeCount=0;
  if(signalRow?.id&&signalRow.signal_state!=='opened'){
   const priorTrade=await db('strategy_trades','select=id&signal_id=eq.'+encodeURIComponent(signalRow.id)+'&limit=1');
@@ -605,13 +637,18 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(!leftProbeBreakevenExit('left',null,'short',99.9,100))throw new Error('left short breakeven exit test failed');
  if(leftProbeBreakevenExit('left','long','long',100.1,100))throw new Error('confirmed 15M trend must retain left probe');
  if(leftProbeBreakevenExit('confirmed',null,'long',100.1,100))throw new Error('confirmed position must not use left-probe exit');
- if(!canOpenSymbolPosition(true,{direction:'long'},0))throw new Error('paper entry gate failed');
+ if(!canOpenSymbolPosition(true,{direction:'long',entryQuality:{allowed:true}},0))throw new Error('paper entry gate failed');
  if(canOpenSymbolPosition(true,{direction:'short'},1))throw new Error('same symbol must not have two open positions');
- if(!canOpenSymbolPosition(true,{direction:'long'},0))throw new Error('BTC should open in its own pool');
- if(!canOpenSymbolPosition(true,{direction:'short'},0))throw new Error('ETH should open independently while BTC is open');
- if(!canOpenSymbolPosition(true,{direction:'long'},0))throw new Error('WLD should open independently while BTC and ETH are open');
- if(canOpenSymbolPosition(false,{direction:'long'},0))throw new Error('paper disabled gate failed');
- console.log('PASS: SMA7/SMA30, 15m confirmed/weakening/invalidated state machine, 4H two-candle reversal confirmation, left/confirmed 15m invalidation exits, monotonic rolling 15m structure stop, no 3m full-position exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, independent BTC/ETH/WLD pools, per-symbol DB-locked single-position gates, paper-only gate');
+ if(!canOpenSymbolPosition(true,{direction:'long',entryQuality:{allowed:true}},0))throw new Error('BTC should open in its own pool');
+ if(!canOpenSymbolPosition(true,{direction:'short',entryQuality:{allowed:true}},0))throw new Error('ETH should open independently while BTC is open');
+ if(!canOpenSymbolPosition(true,{direction:'long',entryQuality:{allowed:true}},0))throw new Error('WLD should open independently while BTC and ETH are open');
+ if(canOpenSymbolPosition(false,{direction:'long',entryQuality:{allowed:true}},0))throw new Error('paper disabled gate failed');
+ const qBars=makeBars(Array.from({length:60},(_,i)=>100+i*0.05));
+ const q3=makeBars(Array.from({length:60},(_,i)=>100+i*0.02));
+ const qLong=evaluateEntryQuality(qBars,q3,'long',{histogram:[1,1.1,1.2],ma10:100,ma10Slow:99.8},{ma10:100,ma10Slow:99.8},95);
+ if(qLong.allowed)throw new Error('late/poor reward-to-risk entry quality must be blocked');
+ if(canOpenSymbolPosition(true,{direction:'short',entryQuality:{allowed:false}},0))throw new Error('entry-quality hard gate must block opening');
+ console.log('PASS: entry-quality reward/risk and exhaustion gates, 90m same-direction re-entry cooldown, SMA7/SMA30, 15m confirmed/weakening/invalidated state machine, 4H two-candle reversal confirmation, left/confirmed 15m invalidation exits, monotonic rolling 15m structure stop, no 3m full-position exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, independent BTC/ETH/WLD pools, per-symbol DB-locked single-position gates, paper-only gate');
 }else if(process.env.TIDE_STRATEGY_LIVE_TEST==='1'){(async()=>{for(const symbol of SYMBOLS){const inst=symbol+'-USDT-SWAP';const [c4,c15,c3]=await Promise.all([okx('/api/v5/market/candles?instId='+inst+'&bar=4H&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=15m&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=3m&limit=100')]);console.log(JSON.stringify(evaluateStrategy(symbol,c4,c15,c3)));}})().catch(e=>{console.error(e);process.exitCode=1;});}else if(process.env.TIDE_RISK_ONLY==='1')riskOnlyMain().catch(e=>{console.error(e);process.exitCode=1;});else main().catch(e=>{console.error(e);process.exitCode=1;});
 
-export { evaluateStrategy, parseCandles, sma, ema, rsi, analyzeMomentum, momentumAllowsEntry, ma30EntrySignal, ma30SlopeState, evaluate15mTrendState, nextTakeProfitStep, profitProtectionPrice, profitProtectionTriggered, leftProbeBreakevenExit, FEE_RATE, MARGIN, LEVERAGE, LEFT_MARGIN, LEFT_NOTIONAL, CONFIRM_ADD_NOTIONAL };
+export { evaluateStrategy, evaluateEntryQuality, parseCandles, sma, ema, rsi, analyzeMomentum, momentumAllowsEntry, ma30EntrySignal, ma30SlopeState, evaluate15mTrendState, nextTakeProfitStep, profitProtectionPrice, profitProtectionTriggered, leftProbeBreakevenExit, FEE_RATE, MARGIN, LEVERAGE, LEFT_MARGIN, LEFT_NOTIONAL, CONFIRM_ADD_NOTIONAL };
