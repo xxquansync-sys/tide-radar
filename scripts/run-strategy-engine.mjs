@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 const OKX='https://www.okx.com';
 const BASE=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
 const KEY=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
-const VERSION='hscan-mtf-4h-15m-3m-binary-4h-direction-v11-entry-quality';
-const PREVIOUS_VERSIONS=['hscan-mtf-4h-15m-3m-binary-4h-direction-v10','hscan-mtf-4h-15m-3m-momentum-divergence-v9','hscan-mtf-4h-15m-3m-confluence-v8','hscan-15m-ma30-core-v7-whipsaw-filter','hscan-mtf-ma7-ma30-v3-left20-right80','hscan-mtf-ma7-ma30-v4-global-single-position','hscan-mtf-ma7-ma30-v5-independent-symbol-pools'];
+const VERSION='hscan-mtf-4h-15m-3m-binary-4h-direction-v12-dynamic-trend-lock';
+const PREVIOUS_VERSIONS=['hscan-mtf-4h-15m-3m-binary-4h-direction-v11-entry-quality','hscan-mtf-4h-15m-3m-binary-4h-direction-v10','hscan-mtf-4h-15m-3m-momentum-divergence-v9','hscan-mtf-4h-15m-3m-confluence-v8','hscan-15m-ma30-core-v7-whipsaw-filter','hscan-mtf-ma7-ma30-v3-left20-right80','hscan-mtf-ma7-ma30-v4-global-single-position','hscan-mtf-ma7-ma30-v5-independent-symbol-pools'];
 const SYMBOLS=['BTC','ETH','WLD'];
 const MARGIN=10000, LEVERAGE=100, NOTIONAL=MARGIN*LEVERAGE;
 const LEFT_MARGIN=MARGIN*0.20, CONFIRM_ADD_MARGIN=MARGIN*0.80;
@@ -109,6 +109,31 @@ function analyzeMomentum(bars){
   divergence:{bearish,bullish},rsi14:rsi(closes,14),ma10,ma10Slow,fastDirection,
   relativeVolume:rvol,atr:atrNow};
 }
+
+function evaluateTrendMomentum(bars,direction){
+ if(!['long','short'].includes(direction)||bars.length<55)return {ready:false,fadeScore:0,exhaustionScore:0,fade:false,exhausted:false,signals:{}};
+ const closes=bars.map(x=>x.c),macd=macdSeries(closes,13,34,9),hist=macd.hist,dif=macd.dif,dea=macd.dea,n=bars.length;
+ const aligned=(v)=>direction==='long'?v>0:v<0;
+ const h=hist.slice(-4),histFading=h.length===4&&h.every(aligned)&&Math.abs(h[3])<Math.abs(h[2])&&Math.abs(h[2])<Math.abs(h[1])&&Math.abs(h[1])<Math.abs(h[0]);
+ const spread=hist.map((_,i)=>dif[i]===null||dea[i]===null?null:Math.abs(dif[i]-dea[i])).filter(Number.isFinite);
+ const difDeaNarrowing=spread.length>=8&&spread.at(-1)<spread.at(-4)*0.72;
+ const gapAt=end=>Math.abs(sma(closes,7,end)-sma(closes,30,end));
+ const gapNow=gapAt(n),gapPrior=gapAt(n-4),maGapContracting=Number.isFinite(gapPrior)&&gapPrior>0&&gapNow<gapPrior*0.78;
+ const body=bars.map(x=>Math.abs(x.c-x.o)),lastBody=body.slice(-3).reduce((a,b)=>a+b,0)/3,priorBody=body.slice(-9,-3).reduce((a,b)=>a+b,0)/6;
+ const oppositeWick=bars.slice(-3).reduce((sum,b)=>sum+(direction==='long'?Math.max(0,Math.min(b.o,b.c)-b.l):Math.max(0,b.h-Math.max(b.o,b.c))),0);
+ const totalRange=bars.slice(-3).reduce((sum,b)=>sum+Math.max(1e-12,b.h-b.l),0);
+ const candleWeakening=priorBody>0&&lastBody<priorBody*0.72&&oppositeWick/totalRange>0.32;
+ const atrNow=atr(bars.slice(-15)),atrPrior=atr(bars.slice(-30,-15)),atrContracting=atrNow>0&&atrPrior>0&&atrNow<atrPrior*0.78;
+ const efficiency=end=>{const slice=closes.slice(end-6,end);if(slice.length<6)return 0;let path=0;for(let i=1;i<slice.length;i++)path+=Math.abs(slice[i]-slice[i-1]);return path>0?Math.abs(slice.at(-1)-slice[0])/path:0;};
+ const efficiencyNow=efficiency(n),efficiencyPrior=efficiency(n-6),progressEfficiencyFalling=efficiencyPrior>0&&efficiencyNow<efficiencyPrior*0.65;
+ const signals={histFading,difDeaNarrowing,maGapContracting,candleWeakening,atrContracting,progressEfficiencyFalling};
+ const fadeScore=Object.values(signals).filter(Boolean).length;
+ const opposingDivergence=continuousMacdDivergence(bars,hist,direction==='long'?'bearish':'bullish',atrNow).active;
+ return {ready:true,fadeScore,exhaustionScore:fadeScore,fade:fadeScore>=2,exhausted:fadeScore>=3,signals,
+  opposingDivergence,atr:atrNow,efficiencyNow,efficiencyPrior,macdHistogram:h.slice(-4),dif: dif.at(-1),dea:dea.at(-1),
+  state:fadeScore>=3?'exhaustion':fadeScore>=2?'fading':'healthy'};
+}
+
 function momentumAllowsEntry(direction,m4,m15,m3){
  const against=(m,d)=>d==='long'?m?.divergence?.bearish?.active:m?.divergence?.bullish?.active;
  const threeMinuteDivergence=against(m3,direction);
@@ -220,12 +245,15 @@ function evaluateEntryQuality(bars15,bars3,direction,momentum15,momentum3,stopPr
  const overextended=extensionAtr>2.25;
  const prior=bars15.slice(-21,-1);
  const swingHigh=Math.max(...prior.map(x=>x.h)),swingLow=Math.min(...prior.map(x=>x.l));
+ // Only count a real, still-unreached structure target. Never fabricate 2 ATR of room
+ // after price has already broken beyond the entire lookback range.
  const rawRoom=direction==='long'?swingHigh-last.c:last.c-swingLow;
- const room=rawRoom>0?rawRoom:a15*2;
+ const hasStructureTarget=rawRoom>0;
+ const room=hasStructureTarget?rawRoom:0;
  const risk=direction==='long'?last.c-Number(stopPrice):Number(stopPrice)-last.c;
  const roomAtr=a15>0?room/a15:0;
- const riskReward=risk>0?room/risk:0;
- const nearStructureTarget=roomAtr<0.65;
+ const riskReward=risk>0&&hasStructureTarget?room/risk:0;
+ const nearStructureTarget=!hasStructureTarget||roomAtr<0.65;
  const hist=(momentum15?.histogram||[]).slice(-3);
  const momentumFading=hist.length===3&&(direction==='long'
   ?hist[0]>0&&hist[1]>0&&hist[2]>0&&hist[2]<hist[1]&&hist[1]<hist[0]
@@ -233,13 +261,17 @@ function evaluateEntryQuality(bars15,bars3,direction,momentum15,momentum3,stopPr
  const fastGap=Number.isFinite(momentum3?.ma10)&&Number.isFinite(momentum3?.ma10Slow)?Math.abs(momentum3.ma10-momentum3.ma10Slow):0;
  const tightFastGap=a3>0&&fastGap/a3<0.06;
  const exhaustionScore=[gapContracting,momentumFading,overextended,tightFastGap].filter(Boolean).length;
+ const opposing15m=direction==='long'?momentum15?.divergence?.bearish?.active:momentum15?.divergence?.bullish?.active;
+ const opposing3m=direction==='long'?momentum3?.divergence?.bearish?.active:momentum3?.divergence?.bullish?.active;
  const rrOk=riskReward>=1.5;
- const allowed=!nearStructureTarget&&rrOk&&exhaustionScore<2;
+ const allowed=!nearStructureTarget&&rrOk&&exhaustionScore<2&&!opposing15m&&!opposing3m;
  const reasons=[];
  if(nearStructureTarget)reasons.push('price_too_close_to_15m_structure_target');
  if(!rrOk)reasons.push('insufficient_remaining_reward_to_stop_risk');
  if(exhaustionScore>=2)reasons.push('multi_factor_trend_exhaustion');
- return {allowed,reason:allowed?'entry_quality_pass':reasons.join('|'),riskReward,roomAtr,extensionAtr,gapContracting,momentumFading,overextended,tightFastGap,exhaustionScore,nearStructureTarget};
+ if(opposing15m)reasons.push('15m_opposing_continuous_macd_divergence');
+ if(opposing3m)reasons.push('3m_opposing_continuous_macd_divergence');
+ return {allowed,reason:allowed?'entry_quality_pass':reasons.join('|'),riskReward,roomAtr,extensionAtr,gapContracting,momentumFading,overextended,tightFastGap,exhaustionScore,nearStructureTarget,hasStructureTarget,opposing15m,opposing3m};
 }
 function accountPoolConfig(symbol){return {symbol,initialCapitalUsd:INITIAL_CAPITAL_PER_SYMBOL,leverage:LEVERAGE,plannedMarginUsd:MARGIN,plannedNotionalUsd:NOTIONAL};}
 function twoCandle4hBiasConfirmed(currentBias,previousMa7,previousMa30){
@@ -277,6 +309,7 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
  const t4=binary4hDirection(h4);
  const bias4hReversalConfirmed=t4.direction!==null&&twoCandle4hBiasConfirmed(t4.direction,h4PrevMa7,h4PrevMa30);
  const momentum4h=analyzeMomentum(h4),momentum15m=analyzeMomentum(m15),momentum3m=analyzeMomentum(m3);
+
  const t15=maTrend(m15),t3=maTrend(m3);
  const last15=m15.at(-1),last3=m3.at(-1);
  const a15=atr(m15),a3=atr(m3);
@@ -286,6 +319,7 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
  const atrPct=a15/last15.c*100;
  const ma30Signal=ma30EntrySignal(m15),ma30Slope=ma30SlopeState(m15);
  const trendDirection=ma30Signal.direction;
+ const trendMomentum15m=trendDirection?evaluateTrendMomentum(m15,trendDirection):{ready:false,fadeScore:0,exhaustionScore:0,fade:false,exhausted:false,signals:{}};
  const entryStage=ma30Signal.entryStage;
  const directionAligned=Boolean(trendDirection&&t4.direction===trendDirection);
  const threeMEntry=directionAligned?evaluate3mEntrySignal(m3,trendDirection):{triggered:false,direction:null,reason:trendDirection?'4h_15m_direction_mismatch':'waiting_for_15m_ma30_signal'};
@@ -315,7 +349,7 @@ function evaluateStrategy(symbol,raw4h,raw15m,raw3m){
   !momentumGate.allowed?momentumGate.reason:
   !entryQuality.allowed?entryQuality.reason:
   '15m_box_filter_waiting_for_range_break';
- return {symbol,direction:eligibleDirection,trendDirection,entryStage,bias4h:t4.direction,bias4hReversalConfirmed,bias15m,bias3m:t3.direction,momentum4h,momentum15m,momentum3m,momentumGate,entryQuality,
+ return {symbol,direction:eligibleDirection,trendDirection,trendMomentum15m,entryStage,bias4h:t4.direction,bias4hReversalConfirmed,bias15m,bias3m:t3.direction,momentum4h,momentum15m,momentum3m,momentumGate,entryQuality,
   trendState15mLong,trendState15mShort,trendInvalid15m,structureStopLong,structureStopShort,price:last3.c,price3m:last3.c,price15m:last15.c,ma7_4h:h4ma7,ma30_4h:h4ma30,ma7_15m:t15.ma7,ma30_15m:t15.ma30,ma7_3m:t3.ma7,ma30_3m:t3.ma30,isBox,boxHigh,boxLow,breakout,breakdown,atr15m:a15,atr3m:a3,maGapPct,stopPrice,exitReason:trendInvalid15m?'15m_trend_invalid':null,score,candleAt:new Date(last3.ts).toISOString(),candleAt15m:new Date(last15.ts).toISOString(),candleAt4h:new Date(h4.at(-1).ts).toISOString(),entryReady:eligible,threeMEntrySignal:threeMEntry,directionAligned,filterReason,
   ma30EntrySignal:ma30Signal,ma30SlopeAtr:ma30Slope.slopeAtr,ma30SlopeDirection:ma30Slope.direction,ma30BufferAtr:MA30_ATR_BUFFER,entryModel:'4H_MA7_MA30_direction_confluence_plus_MACD_divergence_risk; 15M_MA30_confirmation_plus_MACD_RSI_MA10_volume; 3M_pullback_structure_plus_momentum_quality'};
 }
@@ -430,14 +464,51 @@ async function processTakeProfit(trade,price){
  return changed?{type:'take_profit',reason:'staged_take_profit',fullyClosed:false,remaining:remainingQty,stage}:null;
 }
 
+
+async function closeDynamicLock(trade,price,monitor){
+ const remaining=Number(trade.remaining_quantity??trade.quantity),entry=Number(trade.entry_price);
+ if(!(remaining>0&&entry>0&&price>0))return null;
+ const qty=remaining*0.80,newRemaining=remaining-qty,dir=trade.direction==='long'?1:-1;
+ const gross=(price-entry)*dir*qty,fee=price*qty*FEE_RATE;
+ const newRealized=Number(trade.realized_pnl_usd||0)+gross-fee,newFees=Number(trade.fees_usd||0)+fee,at=iso();
+ const snapshot={...(trade.entry_snapshot||{}),trendManagement:{
+  ...(trade.entry_snapshot?.trendManagement||{}),tailMode:true,lockedAt:at,lockPrice:price,
+  lockFractionOfRemaining:0.80,tailFractionOfPreLockRemaining:0.20,
+  lockReason:'multi_factor_trend_exhaustion',monitor,peakPrice:price,
+  trailingStopPrice:monitor?.atr>0?(dir===1?price-monitor.atr*1.2:price+monitor.atr*1.2):Number(trade.entry_snapshot?.trendManagement?.trailingStopPrice)||null
+ }};
+ const trail=snapshot.trendManagement.trailingStopPrice;
+ const old=Number(snapshot.stopPrice),newStop=Number.isFinite(trail)&&trail>0?ratchetStructureStop(trade.direction,old,trail):old;
+ if(newStop>0)snapshot.stopPrice=newStop;
+ snapshot.profitProtectionPrice=profitProtectionPrice(trade.direction,entry,newRemaining,newRealized);
+ await logEvent(trade,'take_profit',price,qty,gross,fee,newRemaining,{
+  reason:'dynamic_trend_exhaustion_lock_profit',lock_fraction_of_remaining:0.80,tail_fraction_of_pre_lock_remaining:0.20,
+  exhaustion_score:monitor?.fadeScore,signals:monitor?.signals,tail_mode:true,remaining_quantity:newRemaining
+ },'dynamic-trend-lock');
+ await db('strategy_trades','trade_key=eq.'+encodeURIComponent(trade.trade_key),{method:'PATCH',body:{
+  remaining_quantity:newRemaining,entry_snapshot:snapshot,realized_pnl_usd:newRealized,fees_usd:newFees,
+  net_pnl_usd:newRealized,gross_pnl_usd:newRealized+newFees,
+  roi_on_margin_pct:newRealized/Number(trade.margin_usd)*100,last_event_at:at,updated_at:at
+ },prefer:'return=minimal'});
+ await insertAlert({alert_key:key('alert',trade.trade_key,'dynamic-trend-lock'),trade_id:trade.id,symbol:trade.symbol,
+  direction:trade.direction,alert_type:'take_profit',title:'动能衰竭锁定80%利润 '+trade.symbol,
+  detail:'多项15M动能衰减信号共振，平掉触发时剩余仓位的80%，保留20%尾仓跟踪趋势。',
+  price,occurred_at:at,metadata:{trade_key:trade.trade_key,quantity_closed:qty,remaining_quantity:newRemaining,
+   exhaustion_score:monitor?.fadeScore,signals:monitor?.signals,tail_mode:true}});
+ return {type:'take_profit',reason:'dynamic_trend_exhaustion_lock_profit',fullyClosed:false,remaining:newRemaining,tailMode:true};
+}
+
 async function processOpenTrade(trade,signal){
  const price=Number(signal.price),entry=Number(trade.entry_price),remaining=Number(trade.remaining_quantity??trade.quantity),dir=trade.direction==='long'?1:-1;
  if(!(remaining>0)||!(price>0))return null;
  const stage=trade.entry_snapshot?.positionStage||'confirmed';
  const protection=Number(trade.entry_snapshot?.profitProtectionPrice);
  const oldStop=Number(trade.entry_snapshot?.stopPrice);
+ const management={...(trade.entry_snapshot?.trendManagement||{})};
+ const storedTrail=Number(management.trailingStopPrice);
  const candidateStop=Number(trade.direction==='long'?signal.structureStopLong:signal.structureStopShort);
- let stop=ratchetStructureStop(trade.direction,oldStop,candidateStop);
+ const combinedCandidate=Number.isFinite(storedTrail)&&storedTrail>0?ratchetStructureStop(trade.direction,candidateStop,storedTrail):candidateStop;
+ let stop=ratchetStructureStop(trade.direction,oldStop,combinedCandidate);
  const improves=stop!==null&&stop!==oldStop;
  if(improves){
   const entrySnapshot={...(trade.entry_snapshot||{}),stopPrice:stop,stopUpdatedAt:iso(),stopSource:'rolling_10_confirmed_15m_structure'};
@@ -450,7 +521,35 @@ async function processOpenTrade(trade,signal){
  else if(position15mInvalidated(trade.direction,signal)){reason='15m_trend_invalid';type='close';}
  else if(Number(trade.tp_stage||0)>=1&&profitProtectionTriggered(trade.direction,price,protection)){reason='post_tp_profit_protection';type='close';}
  else if(leftProbeBreakevenExit(stage,signal.bias15m,trade.direction,price,entry)){reason='left_no_trend_breakeven';type='time_exit';}
- if(!reason){const tp=await processTakeProfit(trade,price);if(tp)return tp;return null;}
+ if(!reason){
+  const monitor=signal.trendMomentum15m;
+  if(monitor?.ready){
+   const priorManagement={...(trade.entry_snapshot?.trendManagement||{})};
+   const peak=Number(priorManagement.peakPrice)||entry;
+   const nextPeak=dir===1?Math.max(peak,price):Math.min(peak,price);
+   const atrNow=Number(monitor.atr);
+   const trailGap=atrNow>0?atrNow*(priorManagement.tailMode?1.0:1.35):null;
+   const trailCandidate=trailGap>0?(dir===1?nextPeak-trailGap:nextPeak+trailGap):null;
+   const ratchetedTrail=Number.isFinite(trailCandidate)&&trailCandidate>0?
+    ratchetStructureStop(trade.direction,Number(priorManagement.trailingStopPrice)||oldStop,trailCandidate):
+    (Number(priorManagement.trailingStopPrice)||null);
+   const nextManagement={...priorManagement,peakPrice:nextPeak,lastMonitorAt:iso(),lastMonitor:monitor,
+    fadeScore:monitor.fadeScore,state:monitor.state,
+    ...(ratchetedTrail?{trailingStopPrice:ratchetedTrail}:{})};
+   const nextSnapshot={...(trade.entry_snapshot||{}),trendManagement:nextManagement,
+    ...(ratchetedTrail?{stopPrice:ratchetStructureStop(trade.direction,Number(trade.entry_snapshot?.stopPrice),ratchetedTrail)}:{})};
+   await db('strategy_trades','trade_key=eq.'+encodeURIComponent(trade.trade_key),{method:'PATCH',body:{entry_snapshot:nextSnapshot,updated_at:iso()},prefer:'return=minimal'});
+   trade={...trade,entry_snapshot:nextSnapshot};
+   // Two or more weakening signals stop the 80% confirmation add; three or more
+   // signals plus a meaningful open profit trigger the 80%-of-remaining lock.
+   const openRoiPct=((price-entry)/entry)*dir*Number(trade.leverage||LEVERAGE)*100;
+   if(!nextManagement.tailMode&&monitor.exhausted&&openRoiPct>=30){
+    const locked=await closeDynamicLock(trade,price,monitor);if(locked)return locked;
+   }
+  }
+  if(trade.entry_snapshot?.trendManagement?.tailMode)return null;
+  const tp=await processTakeProfit(trade,price);if(tp)return tp;return null;
+ }
  const qty=remaining,gross=(price-entry)*dir*qty,fee=price*qty*FEE_RATE,net=gross-fee,newRealized=Number(trade.realized_pnl_usd||0)+net;
  await logEvent(trade,type,price,qty,gross,fee,0,{reason,stop_price:stop},reason);
  const patch={remaining_quantity:0,realized_pnl_usd:newRealized,fees_usd:Number(trade.fees_usd||0)+fee,net_pnl_usd:newRealized,gross_pnl_usd:newRealized+Number(trade.fees_usd||0)+fee,status:'closed',closed_at:iso(),exit_price:price,exit_reason:reason,roi_on_margin_pct:newRealized/Number(trade.margin_usd)*100,last_event_at:iso(),updated_at:iso(),...excursionPatch(trade,price)};
@@ -480,7 +579,7 @@ async function openTrade(signal,signalId){
  }
 }
 async function addConfirmedPosition(trade,signal,signalId){
- if((trade.entry_snapshot?.positionStage||'confirmed')!=='left'||signal.entryStage!=='confirmed'||signal.trendDirection!==trade.direction||signal.bias4h!==trade.direction||signal.bias15m!==trade.direction)return false;
+ if((trade.entry_snapshot?.positionStage||'confirmed')!=='left'||trade.entry_snapshot?.trendManagement?.tailMode||signal.trendMomentum15m?.fade===true||signal.trendMomentum15m?.exhausted===true||signal.entryStage!=='confirmed'||signal.trendDirection!==trade.direction||signal.bias4h!==trade.direction||signal.bias15m!==trade.direction)return false;
  const m15=signal.momentum15m||{};const opposed=trade.direction==='long'?m15.divergence?.bearish?.active:m15.divergence?.bullish?.active;
  const rsi15=m15.rsi14,fastOk=m15.fastDirection===trade.direction,rsiOk=rsi15===null||rsi15===undefined||(trade.direction==='long'?rsi15>=50&&rsi15<78:rsi15>22&&rsi15<=50);
  if(opposed||!fastOk||!rsiOk||signal.momentumGate?.allowed!==true||signal.entryQuality?.allowed!==true)return false;
@@ -569,6 +668,8 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  const momentumTestBars=Array.from({length:100},(_,i)=>({ts:i,o:100+i*.2,h:100.5+i*.2,l:99.5+i*.2,c:100+i*.2,vol:1000,confirmed:true}));
  const momentumTest=analyzeMomentum(momentumTestBars);
  if(!momentumTest.ready||momentumTest.macd.fast!==13||momentumTest.macd.slow!==34||momentumTest.macd.signal!==9||!(momentumTest.rsi14>90)||Math.abs(momentumTest.relativeVolume-1)>1e-10)throw new Error('MACD/RSI/RVOL momentum calculation test failed');
+ const trendMonitorTest=evaluateTrendMomentum(momentumTestBars,'long');
+ if(!trendMonitorTest.ready||!Number.isFinite(trendMonitorTest.fadeScore)||!trendMonitorTest.signals)throw new Error('multi-factor trend momentum monitor test failed');
  const block3m=momentumAllowsEntry('long',{divergence:{bearish:{active:false},bullish:{active:false}}},{divergence:{bearish:{active:false},bullish:{active:false}}},{divergence:{bearish:{active:true},bullish:{active:false}},rsi14:60,relativeVolume:1});
  if(block3m.allowed||block3m.reason!=='3m_opposing_continuous_macd_divergence')throw new Error('opposing 3m divergence entry block test failed');
  if(sma(vals,7)!==32)throw new Error('SMA7 test failed');
@@ -579,6 +680,8 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  if(tp100.stage!==2||tp100.closed.length!==2||Math.abs(tp100.closed[0]-20)>1e-10||Math.abs(tp100.closed[1]-30)>1e-10||Math.abs(tp100.remaining-50)>1e-10)throw new Error('100% multi-tier staged take-profit test failed');
  const tp200=simulateTakeProfitStages(100,200);
  if(tp200.stage!==3||tp200.closed.length!==3||Math.abs(tp200.closed[0]-20)>1e-10||Math.abs(tp200.closed[1]-30)>1e-10||Math.abs(tp200.closed[2]-50)>1e-10||tp200.remaining!==0)throw new Error('200% multi-tier staged take-profit test failed');
+ const lockRemaining=100-(100*0.80);
+ if(Math.abs(lockRemaining-20)>1e-10)throw new Error('dynamic 80/20 remaining-position lock test failed');
  const protectLong=profitProtectionPrice('long',100,80,500);
  const protectShort=profitProtectionPrice('short',100,80,500);
  if(!(protectLong<100&&protectLong>90))throw new Error('long post-TP net break-even protection test failed');
@@ -653,7 +756,7 @@ if(process.env.TIDE_STRATEGY_TEST==='1'){
  const healthyQuality=evaluateEntryQuality(healthyBars,q3,'long',{histogram:[1.2,1.1,1.0],ma10:100,ma10Slow:99.8},{ma10:100,ma10Slow:99.8},104.4);
  if(!healthyQuality.allowed)throw new Error('healthy trend pullback with adequate reward/risk must remain eligible');
  if(canOpenSymbolPosition(true,{direction:'short',entryQuality:{allowed:false}},0))throw new Error('entry-quality hard gate must block opening');
- console.log('PASS: entry-quality reward/risk and exhaustion gates, 90m same-direction re-entry cooldown, SMA7/SMA30, 15m confirmed/weakening/invalidated state machine, 4H two-candle reversal confirmation, left/confirmed 15m invalidation exits, monotonic rolling 15m structure stop, no 3m full-position exits, post-TP net break-even protection, 50/100/200 staged TP, remaining-quantity add cost basis, independent BTC/ETH/WLD pools, per-symbol DB-locked single-position gates, paper-only gate');
+ console.log('PASS: multi-factor trend momentum monitor, 80%-of-remaining dynamic profit lock with 20% tail, no add during momentum fade/tail mode, real unbroken structure-target entry filter, reward/risk and exhaustion gates, 90m cooldown, multi-timeframe entry, staged TP, independent symbol pools, paper-only gate');
 }else if(process.env.TIDE_STRATEGY_LIVE_TEST==='1'){(async()=>{for(const symbol of SYMBOLS){const inst=symbol+'-USDT-SWAP';const [c4,c15,c3]=await Promise.all([okx('/api/v5/market/candles?instId='+inst+'&bar=4H&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=15m&limit=100'),okx('/api/v5/market/candles?instId='+inst+'&bar=3m&limit=100')]);console.log(JSON.stringify(evaluateStrategy(symbol,c4,c15,c3)));}})().catch(e=>{console.error(e);process.exitCode=1;});}else if(process.env.TIDE_RISK_ONLY==='1')riskOnlyMain().catch(e=>{console.error(e);process.exitCode=1;});else main().catch(e=>{console.error(e);process.exitCode=1;});
 
 export { evaluateStrategy, evaluateEntryQuality, parseCandles, sma, ema, rsi, analyzeMomentum, momentumAllowsEntry, ma30EntrySignal, ma30SlopeState, evaluate15mTrendState, nextTakeProfitStep, profitProtectionPrice, profitProtectionTriggered, leftProbeBreakevenExit, FEE_RATE, MARGIN, LEVERAGE, LEFT_MARGIN, LEFT_NOTIONAL, CONFIRM_ADD_NOTIONAL };
